@@ -1,0 +1,2226 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Дашборд — Магазин 62/РЗН-8 ТЦ Премьер (1С)</title>
+  <!-- Шрифт Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            graphite: {
+              950: '#090b0f',
+              900: '#0f131a',
+              850: '#141923',
+              800: '#1a202c',
+              750: '#212938',
+              700: '#2d3748',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #090b0f;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f131a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #273142;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #38465e;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .glass-card {
+      background: linear-gradient(180deg, rgba(22, 28, 39, 0.94) 0%, rgba(15, 19, 26, 0.97) 100%);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+    .glass-card-subtle {
+      background: rgba(20, 25, 35, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.1);
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-graphite-950 text-slate-100 antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+
+  <!-- Контейнер тост-уведомлений -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-3 sm:px-0 pointer-events-none"></div>
+
+  <div class="max-w-[1480px] mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6">
+
+    <!-- 1. ШАПКА И ПАНЕЛЬ УПРАВЛЕНИЯ -->
+    <header class="glass-card rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
+      <div class="flex flex-col xl:flex-row xl:items-start xl:justify-between gap-4">
+
+        <!-- Название точки, период и переключатель режимов -->
+        <div class="flex-1 space-y-3.5">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+            <div class="md:col-span-6">
+              <label for="store-name-input" class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">
+                Магазин / точка
+              </label>
+              <input
+                id="store-name-input"
+                type="text"
+                value="Магазин 62/РЗН-8 ТЦ Премьер"
+                aria-label="Название магазина"
+                class="w-full rounded-xl bg-graphite-900/90 border border-slate-700/80 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 outline-none px-3.5 py-2 text-base sm:text-lg font-bold text-white transition"
+              />
+            </div>
+
+            <div class="md:col-span-6">
+              <label for="period-label-input" class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">
+                Период / срез 1С
+              </label>
+              <input
+                id="period-label-input"
+                type="text"
+                value="Текущий срез 1С (Декабрь)"
+                aria-label="Период отчёта"
+                class="w-full rounded-xl bg-graphite-900/90 border border-slate-700/80 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 outline-none px-3.5 py-2 text-sm sm:text-base font-medium text-slate-100 transition"
+              />
+            </div>
+          </div>
+
+          <!-- Переключатель режимов просмотра: Факт / Текущий срез | План / Ориентиры | План vs Факт -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="inline-flex flex-wrap rounded-xl bg-graphite-950/95 p-1 border border-slate-800 gap-1" role="group" aria-label="Режим отображения">
+              <button
+                type="button"
+                data-view-mode="fact"
+                onclick="setViewMode('fact')"
+                class="view-mode-btn rounded-lg px-3.5 py-1.5 text-xs sm:text-sm font-medium transition cursor-pointer"
+              >
+                Факт / Текущий срез
+              </button>
+              <button
+                type="button"
+                data-view-mode="plan"
+                onclick="setViewMode('plan')"
+                class="view-mode-btn rounded-lg px-3.5 py-1.5 text-xs sm:text-sm font-medium transition cursor-pointer"
+              >
+                План / Ориентиры
+              </button>
+              <button
+                type="button"
+                data-view-mode="compare"
+                onclick="setViewMode('compare')"
+                class="view-mode-btn rounded-lg px-3.5 py-1.5 text-xs sm:text-sm font-medium transition cursor-pointer"
+              >
+                План vs Факт
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2 text-xs text-slate-400">
+              <span class="inline-block h-2 w-2 rounded-full bg-emerald-400"></span>
+              <span id="save-status-text">Сохранено в браузере</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Кнопки действий -->
+        <div class="flex flex-wrap items-center gap-2 xl:justify-end">
+          <button
+            type="button"
+            onclick="openEditorModal('manual')"
+            class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-semibold px-4 py-2.5 text-sm shadow-lg shadow-indigo-600/25 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+            </svg>
+            Редактор данных (1С)
+          </button>
+
+          <button
+            type="button"
+            onclick="exportJSON()"
+            class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-graphite-800 hover:bg-graphite-750 border border-slate-700/80 text-slate-200 font-medium px-3.5 py-2.5 text-xs sm:text-sm transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Экспорт JSON
+          </button>
+
+          <button
+            type="button"
+            onclick="exportCSV()"
+            class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-graphite-800 hover:bg-graphite-750 border border-slate-700/80 text-slate-200 font-medium px-3.5 py-2.5 text-xs sm:text-sm transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            Экспорт CSV
+          </button>
+
+          <button
+            type="button"
+            onclick="resetToFresh1CSlice()"
+            class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-graphite-900 hover:bg-rose-950/50 border border-slate-700/80 hover:border-rose-500/40 text-slate-300 hover:text-rose-200 font-medium px-3.5 py-2.5 text-xs sm:text-sm transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Сброс к срезу 1С
+          </button>
+        </div>
+      </div>
+
+      <!-- Панель Конверсии и Трафика (редактируемая прямо в шапке для мгновенного пересчёта) -->
+      <div class="glass-card-subtle rounded-xl p-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
+        <div class="lg:col-span-2">
+          <label for="conv-plan-input" class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">
+            План конверсии, %
+          </label>
+          <input
+            id="conv-plan-input"
+            type="number"
+            step="0.1"
+            class="w-full rounded-lg bg-graphite-950 border border-slate-700/80 focus:border-indigo-400 outline-none px-2.5 py-1.5 text-sm font-semibold text-indigo-300 tabular-nums"
+          />
+        </div>
+
+        <div class="lg:col-span-2">
+          <label for="traffic-fact-input" class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">
+            Трафик / визиты, чел.
+          </label>
+          <input
+            id="traffic-fact-input"
+            type="number"
+            step="1"
+            class="w-full rounded-lg bg-graphite-950 border border-slate-700/80 focus:border-sky-400 outline-none px-2.5 py-1.5 text-sm font-semibold text-white tabular-nums"
+          />
+        </div>
+
+        <div class="lg:col-span-2">
+          <label for="conv-fact-input" class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">
+            Факт конверсии, %
+          </label>
+          <input
+            id="conv-fact-input"
+            type="number"
+            step="0.01"
+            class="w-full rounded-lg bg-graphite-950 border border-slate-700/80 focus:border-emerald-400 outline-none px-2.5 py-1.5 text-sm font-semibold text-emerald-300 tabular-nums"
+          />
+        </div>
+
+        <div class="lg:col-span-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-1 sm:px-2 text-xs tabular-nums">
+          <div>
+            <span class="text-slate-400">Отклонение CR: </span>
+            <strong id="conv-diff-badge" class="font-bold">-0,00 п.п.</strong>
+          </div>
+          <div>
+            <span class="text-slate-400">Прогноз заказов по трафику: </span>
+            <strong id="conv-forecast-orders" class="text-sky-300 font-bold">0 шт.</strong>
+          </div>
+          <div>
+            <span class="text-slate-400">Прогноз ТО: </span>
+            <strong id="conv-forecast-to" class="text-indigo-300 font-bold">0 ₽</strong>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. ВЕРХНИЕ KPI-КАРТОЧКИ -->
+    <section aria-label="Ключевые показатели магазина" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
+
+      <!-- KPI 1: Общий ТО -->
+      <article class="glass-card rounded-2xl p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Общий ТО</span>
+            <span id="kpi-to-badge" class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums">
+              36,01%
+            </span>
+          </div>
+          <div id="kpi-to-main" class="text-2xl sm:text-3xl font-bold text-white tabular-nums tracking-tight">
+            4 501 586,30 ₽
+          </div>
+          <div id="kpi-to-sub1" class="mt-1.5 text-xs text-slate-400 tabular-nums">
+            План по направлениям: 12 500 222 ₽
+          </div>
+          <div id="kpi-to-sub2" class="mt-0.5 text-xs text-slate-400 tabular-nums">
+            Остаток до плана: 7 998 635,70 ₽
+          </div>
+        </div>
+        <div class="mt-4">
+          <div class="h-2.5 w-full rounded-full bg-graphite-950 overflow-hidden border border-slate-800/80">
+            <div id="kpi-to-bar" class="h-full rounded-full transition-all duration-500 bg-indigo-500" style="width: 36%"></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- KPI 2: Заказы (без чеков) и средний заказ -->
+      <article class="glass-card rounded-2xl p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Заказы (без чеков)</span>
+            <span id="kpi-orders-badge" class="inline-flex items-center rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/25 px-2.5 py-0.5 text-xs font-semibold tabular-nums">
+              36,97%
+            </span>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="kpi-orders-main" class="text-2xl sm:text-3xl font-bold text-white tabular-nums tracking-tight">105 шт.</span>
+            <span id="kpi-orders-sum" class="text-xs font-semibold text-sky-300 tabular-nums">4 393 529,90 ₽</span>
+          </div>
+          <div id="kpi-orders-avg" class="mt-1.5 text-xs text-slate-300 tabular-nums">
+            Ср. заказ: 41 843,14 ₽ vs план 43 000 ₽ (-2,69%)
+          </div>
+          <div id="kpi-orders-plan-line" class="mt-0.5 text-xs text-slate-400 tabular-nums">
+            План заказов: 284 шт. (осталось 179 шт.)
+          </div>
+        </div>
+        <div class="mt-4">
+          <div class="h-2.5 w-full rounded-full bg-graphite-950 overflow-hidden border border-slate-800/80">
+            <div id="kpi-orders-bar" class="h-full rounded-full transition-all duration-500 bg-sky-500" style="width: 37%"></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- KPI 3: Продажи по чеку и средний чек -->
+      <article class="glass-card rounded-2xl p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Продажи по чеку</span>
+            <span id="kpi-checks-badge" class="inline-flex items-center rounded-full bg-purple-500/15 text-purple-300 border border-purple-500/25 px-2.5 py-0.5 text-xs font-semibold tabular-nums">
+              40,00%
+            </span>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="kpi-checks-main" class="text-2xl sm:text-3xl font-bold text-white tabular-nums tracking-tight">40 шт.</span>
+            <span id="kpi-checks-sum" class="text-xs font-semibold text-purple-300 tabular-nums">108 056,40 ₽</span>
+          </div>
+          <div id="kpi-checks-avg" class="mt-1.5 text-xs text-slate-300 tabular-nums">
+            Ср. чек: 2 701,41 ₽ vs план 3 000 ₽ (-9,95%)
+          </div>
+          <div id="kpi-checks-plan-line" class="mt-0.5 text-xs text-slate-400 tabular-nums">
+            План чеков: 100 шт. (осталось 60 шт.)
+          </div>
+        </div>
+        <div class="mt-4">
+          <div class="h-2.5 w-full rounded-full bg-graphite-950 overflow-hidden border border-slate-800/80">
+            <div id="kpi-checks-bar" class="h-full rounded-full transition-all duration-500 bg-purple-500" style="width: 40%"></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- KPI 4: Доля Категории А по магазину -->
+      <article class="glass-card rounded-2xl p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Доля Категории А</span>
+            <span class="inline-flex items-center rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 px-2.5 py-0.5 text-xs font-semibold tabular-nums">
+              Приоритет A
+            </span>
+          </div>
+          <div id="kpi-cata-main" class="text-2xl sm:text-3xl font-bold text-emerald-400 tabular-nums tracking-tight">
+            73,14%
+          </div>
+          <div id="kpi-cata-sub1" class="mt-1.5 text-xs text-slate-300 tabular-nums">
+            B: 22,33% • C: 4,49% • Прочее: 0,05%
+          </div>
+          <div id="kpi-cata-sub2" class="mt-0.5 text-xs text-slate-400 tabular-nums">
+            Оценка ТО Кат. А: ~3 292 460,22 ₽
+          </div>
+        </div>
+        <div class="mt-4">
+          <div class="h-2.5 w-full rounded-full bg-graphite-950 overflow-hidden border border-slate-800/80 flex">
+            <div id="kpi-cata-bar-a" class="h-full bg-rose-400 transition-all duration-500" style="width: 73.14%"></div>
+            <div id="kpi-cata-bar-b" class="h-full bg-amber-400 transition-all duration-500" style="width: 22.33%"></div>
+            <div id="kpi-cata-bar-c" class="h-full bg-emerald-400 transition-all duration-500" style="width: 4.49%"></div>
+          </div>
+        </div>
+      </article>
+
+    </section>
+
+    <!-- 3. БЛОК «КАТЕГОРИЯ А И ПРИОРИТЕТЫ ПРОДАЖ (A / B / C)» -->
+    <section aria-label="Категория А и приоритеты продаж" class="glass-card rounded-2xl p-5 sm:p-6 space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-800/90 pb-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-white">Категория А и приоритеты продаж (A / B / C)</h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+            Структура продаж магазина по приоритетам номенклатуры и доля Кат. А внутри продаж каждого сотрудника
+          </p>
+        </div>
+        <span class="text-xs font-medium text-slate-400 tabular-nums">
+          Сумма с НДС.% в группе иерархии
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <!-- Левая часть: Структура по магазину + шкалы + пончик -->
+        <div class="lg:col-span-5 glass-card-subtle rounded-xl p-4 flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+              Структура по магазину (A / B / C / Прочее)
+            </div>
+            <div id="priorities-bars-list" class="space-y-2.5">
+              <!-- Заполняется JS -->
+            </div>
+          </div>
+
+          <div class="relative h-52 w-full pt-1">
+            <canvas id="storePrioritiesChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Правая часть: Сравнение доли Кат. А внутри продаж каждого сотрудника -->
+        <div class="lg:col-span-7 glass-card-subtle rounded-xl p-4 flex flex-col justify-between space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+              Доля Кат. А внутри продаж каждого сотрудника (%)
+            </span>
+            <span class="text-[11px] text-slate-400">
+              Ориентир магазина: <strong id="priority-store-ref" class="text-rose-300">73,14%</strong>
+            </span>
+          </div>
+          <div class="relative h-72 sm:h-80 w-full">
+            <canvas id="staffCatAChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. БЛОК «ОПЛАТЫ ПО МАГАЗИНУ» И 5. БЛОК «ПЛАН ПО ТОВАРНЫМ НАПРАВЛЕНИЯМ» -->
+    <section class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+
+      <!-- БЛОК 4: Оплаты по магазину (5 колонок) -->
+      <div class="xl:col-span-5 glass-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between space-y-5">
+        <div class="border-b border-slate-800/90 pb-4">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-lg font-bold text-white">Оплаты по магазину</h2>
+            <span id="pay-total-badge" class="text-sm font-bold text-emerald-300 tabular-nums">
+              2 201 965,55 ₽
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Эквайринг, Наличные, Эквайринг СБП и сводка безнала
+          </p>
+        </div>
+
+        <!-- Разбивка оплат -->
+        <div class="space-y-2.5 text-sm tabular-nums">
+          <div class="glass-card-subtle rounded-xl p-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <span class="h-3 w-3 rounded-full bg-sky-400"></span>
+              <span class="font-medium text-slate-200">Эквайринг</span>
+            </div>
+            <div class="text-right">
+              <span id="pay-acq-val" class="font-bold text-white">1 197 500,00 ₽</span>
+              <span id="pay-acq-pct" class="ml-2 text-xs text-sky-400 font-semibold">(54,38%)</span>
+            </div>
+          </div>
+
+          <div class="glass-card-subtle rounded-xl p-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <span class="h-3 w-3 rounded-full bg-amber-400"></span>
+              <span class="font-medium text-slate-200">Наличные</span>
+            </div>
+            <div class="text-right">
+              <span id="pay-cash-val" class="font-bold text-white">543 545,90 ₽</span>
+              <span id="pay-cash-pct" class="ml-2 text-xs text-amber-400 font-semibold">(24,68%)</span>
+            </div>
+          </div>
+
+          <div class="glass-card-subtle rounded-xl p-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <span class="h-3 w-3 rounded-full bg-emerald-400"></span>
+              <span class="font-medium text-slate-200">Эквайринг СБП</span>
+            </div>
+            <div class="text-right">
+              <span id="pay-sbp-val" class="font-bold text-white">460 919,65 ₽</span>
+              <span id="pay-sbp-pct" class="ml-2 text-xs text-emerald-400 font-semibold">(20,93%)</span>
+            </div>
+          </div>
+
+          <div class="rounded-xl p-3 bg-indigo-500/10 border border-indigo-500/25 flex items-center justify-between gap-3">
+            <span class="text-xs sm:text-sm font-semibold text-indigo-200">Безнал суммарно (Эквайринг + СБП)</span>
+            <div class="text-right">
+              <span id="pay-noncash-val" class="font-bold text-white">1 658 419,65 ₽</span>
+              <span id="pay-noncash-pct" class="ml-2 text-xs text-indigo-300 font-semibold">(75,31%)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- График оплат -->
+        <div class="glass-card-subtle rounded-xl p-3.5 h-48">
+          <canvas id="paymentsChart"></canvas>
+        </div>
+
+        <!-- Сверка оплат с общим ТО -->
+        <div class="rounded-xl bg-amber-500/10 border border-amber-500/25 p-3.5 text-xs space-y-1 tabular-nums">
+          <div class="flex items-center justify-between font-semibold text-amber-200">
+            <span>Сверка оплат с Общим ТО:</span>
+            <span id="pay-to-diff">-2 299 620,75 ₽</span>
+          </div>
+          <p id="pay-to-note" class="text-slate-300/90 leading-relaxed">
+            Оплаты составляют 48,92% от Общего ТО. Разница связана с предоплатами, рассрочками/кредитами или ожидающими доплаты/отгрузки заказами.
+          </p>
+        </div>
+      </div>
+
+      <!-- БЛОК 5: План по товарным направлениям (7 колонок) -->
+      <div class="xl:col-span-7 glass-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-800/90 pb-4">
+          <div>
+            <h2 class="text-lg font-bold text-white">План по товарным направлениям (доли и суммы)</h2>
+            <p class="text-xs text-slate-400 mt-0.5">
+              Можно ввести факт по каждому направлению прямо здесь — остаток до плана и % выполнения пересчитаются сразу
+            </p>
+          </div>
+          <span class="text-xs sm:text-sm font-bold text-indigo-300 tabular-nums">
+            Итого план: <span id="dir-total-plan">12 500 222 ₽</span>
+          </span>
+        </div>
+
+        <!-- Таблица / карточки направлений с вводом факта и остатком до плана -->
+        <div class="overflow-x-auto rounded-xl border border-slate-800/90">
+          <table class="w-full text-left border-collapse min-w-[640px]">
+            <thead>
+              <tr class="bg-graphite-900/95 border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400">
+                <th class="py-2.5 px-3 font-semibold">Направление</th>
+                <th class="py-2.5 px-3 font-semibold text-right">Доля</th>
+                <th class="py-2.5 px-3 font-semibold text-right">План, ₽</th>
+                <th class="py-2.5 px-3 font-semibold text-right w-36">Факт, ₽ (ввод)</th>
+                <th class="py-2.5 px-3 font-semibold text-right">Остаток до плана</th>
+                <th class="py-2.5 px-3 font-semibold text-right">% вып.</th>
+              </tr>
+            </thead>
+            <tbody id="directions-table-body" class="divide-y divide-slate-800/70 text-xs sm:text-sm tabular-nums">
+              <!-- Заполняется JS -->
+            </tbody>
+            <tfoot id="directions-table-foot" class="bg-graphite-900/80 border-t border-slate-700/80 font-semibold text-slate-200 tabular-nums">
+              <!-- Итоги -->
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- График План vs Факт по направлениям -->
+        <div class="glass-card-subtle rounded-xl p-3.5 h-56">
+          <canvas id="directionsChart"></canvas>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- 6. БЛОК «РЕЙТИНГ СОТРУДНИКОВ» -->
+    <section aria-label="Рейтинг сотрудников" class="glass-card rounded-2xl p-5 sm:p-6 space-y-5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-800/90 pb-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-white">Рейтинг сотрудников</h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+            Показатели по выгрузкам 1С: Общий ТО, доля в обороте, приоритеты A/B/C, заказы со средним заказом и чеки со средним чеком
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="flex items-center gap-2">
+            <label for="staff-sort-select" class="text-xs text-slate-400">Сортировка:</label>
+            <select
+              id="staff-sort-select"
+              onchange="setStaffSort(this.value)"
+              class="rounded-xl bg-graphite-950 border border-slate-700/80 focus:border-indigo-400 outline-none px-3 py-2 text-xs sm:text-sm font-medium text-slate-100 cursor-pointer"
+            >
+              <option value="totalTO">По Общему ТО</option>
+              <option value="catA">По Кат. А внутри продавца</option>
+              <option value="shareInTO">По Доле в обороте</option>
+              <option value="ordersCount">По Заказам</option>
+              <option value="checksCount">По Чекам</option>
+              <option value="avgOrder">По Среднему заказу</option>
+              <option value="avgCheck">По Среднему чеку</option>
+            </select>
+          </div>
+
+          <button
+            type="button"
+            onclick="openEditorModal('staff')"
+            class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600/90 hover:bg-indigo-500 text-white font-medium px-3.5 py-2 text-xs sm:text-sm transition cursor-pointer"
+          >
+            Править сотрудников
+          </button>
+        </div>
+      </div>
+
+      <!-- Адаптивная таблица рейтинга сотрудников -->
+      <div class="overflow-x-auto rounded-xl border border-slate-800/90">
+        <table class="w-full text-left border-collapse min-w-[1060px]">
+          <thead>
+            <tr class="bg-graphite-900/95 border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400">
+              <th class="py-3 px-3 font-semibold text-center w-12">#</th>
+              <th class="py-3 px-3 font-semibold">Продавец</th>
+              <th class="py-3 px-3 font-semibold text-right">Общий ТО</th>
+              <th class="py-3 px-3 font-semibold text-right">Доля в обороте</th>
+              <th class="py-3 px-3 font-semibold text-right">Кат. А (внутри)</th>
+              <th class="py-3 px-3 font-semibold">Структура A / B / C / Прочее</th>
+              <th class="py-3 px-3 font-semibold text-right">Заказы (ТО / Ср.)</th>
+              <th class="py-3 px-3 font-semibold text-right">Чеки (ТО / Ср.)</th>
+            </tr>
+          </thead>
+          <tbody id="staff-rating-body" class="divide-y divide-slate-800/70 text-xs sm:text-sm tabular-nums">
+            <!-- Заполняется JS -->
+          </tbody>
+          <tfoot id="staff-rating-foot" class="bg-graphite-900/85 border-t border-slate-700/80 font-semibold text-slate-200 tabular-nums">
+            <!-- Итоги -->
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО РЕДАКТИРОВАНИЯ ДАННЫХ (7. ПУНКТ ТЗ) -->
+  <div
+    id="editor-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="editor-modal-title"
+  >
+    <div class="glass-card w-full max-w-5xl rounded-2xl border border-slate-700/80 shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col">
+
+      <!-- Шапка окна -->
+      <div class="flex items-center justify-between gap-4 px-5 py-4 border-b border-slate-800 bg-graphite-900/95">
+        <div>
+          <h3 id="editor-modal-title" class="text-lg font-bold text-white">Редактор данных — Магазин 62/РЗН-8 ТЦ Премьер</h3>
+          <p class="text-xs text-slate-400">Обновляйте метрики магазина, планы по направлениям, оплаты и продавцов без правки кода</p>
+        </div>
+        <button
+          type="button"
+          onclick="closeEditorModal()"
+          class="rounded-xl p-2 text-slate-400 hover:text-white hover:bg-graphite-800 transition cursor-pointer"
+          aria-label="Закрыть окно"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Вкладки окна -->
+      <div class="flex flex-wrap gap-1.5 px-5 pt-3 pb-2 bg-graphite-950/70 border-b border-slate-800/80 text-xs sm:text-sm">
+        <button
+          type="button"
+          data-tab="store"
+          onclick="switchEditorTab('store')"
+          class="editor-tab rounded-xl px-3.5 py-2 font-medium transition cursor-pointer"
+        >
+          1. Метрики, Планы и Оплаты
+        </button>
+        <button
+          type="button"
+          data-tab="staff"
+          onclick="switchEditorTab('staff')"
+          class="editor-tab rounded-xl px-3.5 py-2 font-medium transition cursor-pointer"
+        >
+          2. Продавцы (все показатели)
+        </button>
+        <button
+          type="button"
+          data-tab="io"
+          onclick="switchEditorTab('io')"
+          class="editor-tab rounded-xl px-3.5 py-2 font-medium transition cursor-pointer"
+        >
+          3. Импорт / Экспорт JSON &amp; CSV
+        </button>
+      </div>
+
+      <!-- Тело модального окна -->
+      <div class="p-5 overflow-y-auto space-y-6 flex-1">
+
+        <!-- ВКЛАДКА 1: МАГАЗИН, ПЛАНЫ ПО НАПРАВЛЕНИЯМ, ОРИЕНТИРЫ И ОПЛАТЫ -->
+        <div id="tab-content-store" class="editor-tab-content space-y-6">
+
+          <!-- Заказы, чеки, средние, конверсия и приоритеты магазина -->
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-300 mb-3">
+              Заказы, чеки, ориентиры и конверсия
+            </h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Заказы факт, шт.</label>
+                <input id="ed-orders-fact" type="number" step="1" class="w-full rounded-xl bg-graphite-950 border border-slate-700 px-3 py-2 text-white tabular-nums outline-none focus:border-indigo-400" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Заказы факт ТО, ₽</label>
+                <input id="ed-orders-to" type="number" step="0.01" class="w-full rounded-xl bg-graphite-950 border border-slate-700 px-3 py-2 text-white tabular-nums outline-none focus:border-indigo-400" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">План заказов, шт.</label>
+                <input id="ed-orders-plan" type="number" step="1" class="w-full rounded-xl bg-graphite-950 border border-slate-700 px-3 py-2 text-white tabular-nums outline-none focus:border-indigo-400" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">План средний заказ, ₽</label>
+                <input id="ed-avg-order-plan" type="number" step="1" class="w-full rounded-xl bg-graphite-950 border border-slate-700 px-3 py-2 text-white tabular-nums outline-none focus:border-indigo-400" />
+              </div>
+
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Чеки факт, шт.</label>
+                <input id="ed-checks-fact" type="number" step="1" class="w-full rounded-xl bg-graphite-950 border border-slate-700 px-3 py-2 text-white tabular-nums outline-none focus:border-indigo-400" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Чеки факт ТО, ₽</label>
+                <input id="ed-checks-to" type="number" step="0.01" class="w-full rounded-xl bg-graphite-950 border border-slate-700 px-3 py-2 text-white tabular-nums outline-none focus:border-indigo-400" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">План чеков, шт.</label>
+                <input id="ed-checks-plan" type="number" step="1" class="w-full rounded-xl bg-graphite-950 border border-slate-700 px-3 py-2 text-white tabular-nums outline-none focus:border-indigo-400" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">План средний чек, ₽</label>
+                <input id="ed-avg-check-plan" type="number" step="1" class="w-full rounded-xl bg-graphite-950 border border-slate-700 px-3 py-2 text-white tabular-nums outline-none focus:border-indigo-400" />
+              </div>
+
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">План конверсии, %</label>
+                <input id="ed-conv-plan" type="number" step="0.1" class="w-full rounded-xl bg-graphite-950 border border-slate-700 px-3 py-2 text-white tabular-nums outline-none focus:border-indigo-400" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Факт конверсии, %</label>
+                <input id="ed-conv-fact" type="number" step="0.01" class="w-full rounded-xl bg-graphite-950 border border-slate-700 px-3 py-2 text-white tabular-nums outline-none focus:border-indigo-400" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Трафик / визиты, чел.</label>
+                <input id="ed-traffic-fact" type="number" step="1" class="w-full rounded-xl bg-graphite-950 border border-slate-700 px-3 py-2 text-white tabular-nums outline-none focus:border-indigo-400" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Доля Кат. А по магазину, %</label>
+                <input id="ed-prio-a" type="number" step="0.01" class="w-full rounded-xl bg-graphite-950 border border-slate-700 px-3 py-2 text-white tabular-nums outline-none focus:border-indigo-400" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Приоритеты магазина B / C / Прочее -->
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-rose-300 mb-3">
+              Структура приоритетов по магазину (%)
+            </h4>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Категория B, %</label>
+                <input id="ed-prio-b" type="number" step="0.01" class="w-full rounded-xl bg-graphite-950 border border-slate-700 px-3 py-2 text-white tabular-nums outline-none focus:border-amber-400" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Категория C, %</label>
+                <input id="ed-prio-c" type="number" step="0.01" class="w-full rounded-xl bg-graphite-950 border border-slate-700 px-3 py-2 text-white tabular-nums outline-none focus:border-emerald-400" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Без приоритета / прочее, %</label>
+                <input id="ed-prio-other" type="number" step="0.01" class="w-full rounded-xl bg-graphite-950 border border-slate-700 px-3 py-2 text-white tabular-nums outline-none focus:border-indigo-400" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Оплаты по магазину -->
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-300 mb-3">
+              Оплаты по магазину, ₽
+            </h4>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Эквайринг, ₽</label>
+                <input id="ed-pay-acq" type="number" step="0.01" class="w-full rounded-xl bg-graphite-950 border border-slate-700 px-3 py-2 text-white tabular-nums outline-none focus:border-sky-400" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Наличные, ₽</label>
+                <input id="ed-pay-cash" type="number" step="0.01" class="w-full rounded-xl bg-graphite-950 border border-slate-700 px-3 py-2 text-white tabular-nums outline-none focus:border-amber-400" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Эквайринг СБП, ₽</label>
+                <input id="ed-pay-sbp" type="number" step="0.01" class="w-full rounded-xl bg-graphite-950 border border-slate-700 px-3 py-2 text-white tabular-nums outline-none focus:border-emerald-400" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Планы и факт по товарным направлениям -->
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-sky-300">
+                План и факт по товарным направлениям (доля %, план ₽, факт ₽)
+              </h4>
+              <button
+                type="button"
+                onclick="recalcDirectionsPlanFromTotal()"
+                class="text-xs text-sky-300 hover:text-sky-200 underline cursor-pointer"
+              >
+                Пересчитать план направлений по долям от 12 500 222 ₽
+              </button>
+            </div>
+            <div id="ed-directions-list" class="space-y-2.5">
+              <!-- Генерируется JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- ВКЛАДКА 2: СОТРУДНИКИ -->
+        <div id="tab-content-staff" class="editor-tab-content hidden space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <p class="text-xs text-slate-400">
+              Редактируйте показатели каждого продавца. Средний заказ и средний чек вычисляются автоматически при сохранении.
+            </p>
+            <button
+              type="button"
+              onclick="addStaffEditorCard()"
+              class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3.5 py-2 transition cursor-pointer shrink-0"
+            >
+              + Добавить продавца
+            </button>
+          </div>
+          <div id="ed-staff-list" class="space-y-3">
+            <!-- Генерируется JS -->
+          </div>
+        </div>
+
+        <!-- ВКЛАДКА 3: ИМПОРТ / ЭКСПОРТ JSON & CSV -->
+        <div id="tab-content-io" class="editor-tab-content hidden space-y-4">
+          <div class="glass-card-subtle rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <div class="text-xs font-semibold uppercase tracking-wider text-sky-300">Загрузить файл (.json или .csv)</div>
+              <p class="text-xs text-slate-400 mt-0.5">Поддерживает полный JSON дашборда или CSV со строками продавцов</p>
+            </div>
+            <input
+              type="file"
+              accept=".json,.csv,application/json,text/csv"
+              onchange="handleFileImport(event)"
+              class="text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-sky-500/20 file:text-sky-200 hover:file:bg-sky-500/30 cursor-pointer"
+            />
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label for="io-raw-textarea" class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                Вставка JSON или CSV данных
+              </label>
+              <button
+                type="button"
+                onclick="loadCurrentStateToTextarea()"
+                class="text-xs text-indigo-300 hover:text-indigo-200 underline cursor-pointer"
+              >
+                Вставить текущий JSON
+              </button>
+            </div>
+            <textarea
+              id="io-raw-textarea"
+              rows="9"
+              placeholder='Вставьте JSON дашборда или CSV строк сотрудников (Продавец;Общий_ТО;Доля_%;КатА_%;КатB_%;КатC_%;Прочее_%;Заказы;ТО_заказов;Чеки;ТО_чеков)'
+              class="w-full rounded-xl bg-graphite-950 border border-slate-700 px-3.5 py-2.5 text-xs font-mono text-slate-200 focus:border-indigo-400 outline-none"
+            ></textarea>
+            <div class="flex justify-end pt-1">
+              <button
+                type="button"
+                onclick="applyRawImport()"
+                class="rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-semibold px-4 py-2 transition cursor-pointer"
+              >
+                Применить импорт
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Футер окна -->
+      <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-t border-slate-800 bg-graphite-900/95">
+        <span class="text-xs text-slate-400">
+          Изменения сохраняются в localStorage и сразу обновляют все графики и таблицы
+        </span>
+        <div class="flex items-center gap-2.5">
+          <button
+            type="button"
+            onclick="closeEditorModal()"
+            class="rounded-xl bg-graphite-800 hover:bg-graphite-750 border border-slate-700 text-slate-200 text-sm font-medium px-4 py-2 transition cursor-pointer"
+          >
+            Отмена
+          </button>
+          <button
+            type="button"
+            onclick="saveAllEditorChanges()"
+            class="rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold px-5 py-2 shadow-lg shadow-indigo-600/25 transition cursor-pointer"
+          >
+            Сохранить данные
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'store62_rzn8_1c_dashboard_v1';
+
+    /**
+     * Исходный срез данных из выгрузок 1С для «Магазин 62/РЗН-8 ТЦ Премьер»
+     */
+    function createFresh1CSlice() {
+      return {
+        storeName: 'Магазин 62/РЗН-8 ТЦ Премьер',
+        periodLabel: 'Текущий срез 1С',
+        viewMode: 'fact', // 'fact' | 'plan' | 'compare'
+        staffSortBy: 'totalTO', // 'totalTO' | 'catA' | 'shareInTO' | 'ordersCount' | 'checksCount' | 'avgOrder' | 'avgCheck'
+
+        // Конверсия и трафик
+        conversionPlanPct: 12.0,
+        conversionFactPct: 8.5,
+        trafficFact: 1705,
+
+        // Заказы (без чеков) и продажи по чеку
+        ordersFactCount: 105,
+        ordersFactTO: 4393529.90,
+        ordersPlanCount: 284,
+        avgOrderPlan: 43000,
+
+        checksFactCount: 40,
+        checksFactTO: 108056.40,
+        checksPlanCount: 100,
+        avgCheckPlan: 3000,
+
+        // Структура приоритетов по магазину (Сумма с НДС.% в группе иерархии)
+        storePriorities: {
+          a: 73.14,
+          b: 22.33,
+          c: 4.49,
+          other: 0.05
+        },
+
+        // Оплаты по магазину (итого 2 201 965,55 ₽)
+        payments: {
+          acquiring: 1197500.00,
+          cash: 543545.90,
+          sbp: 460919.65
+        },
+
+        // План и факт по товарным направлениям (итого план 12 500 222 ₽)
+        directions: [
+          { id: 'corpus', name: 'Корпус', sharePct: 35, planRub: 4375222, factRub: 0, color: '#818cf8' },
+          { id: 'kitchens', name: 'Кухни', sharePct: 19, planRub: 2375000, factRub: 0, color: '#38bdf8' },
+          { id: 'upholstery', name: 'Мяготь', sharePct: 24, planRub: 3000000, factRub: 0, color: '#34d399' },
+          { id: 'sleep', name: 'Зона сна', sharePct: 17, planRub: 2125000, factRub: 0, color: '#fbbf24' },
+          { id: 'opm', name: 'ОПМ', sharePct: 5, planRub: 625000, factRub: 0, color: '#f472b6' }
+        ],
+
+        // Рейтинг продавцов по выгрузкам 1С
+        staff: [
+          {
+            id: 'emp_abarovskaya',
+            name: 'Абаровская Олеся Эдуардовна',
+            totalTO: 1492589.00,
+            shareInTO: 33.12,
+            catAPct: 67.11,
+            catBPct: 27.05,
+            catCPct: 5.72,
+            otherPct: 0.12,
+            ordersCount: 34,
+            ordersTO: 1464686.20,
+            checksCount: 12,
+            checksTO: 27902.80
+          },
+          {
+            id: 'emp_tyart',
+            name: 'Тярт Олеся Александровна',
+            totalTO: 1176326.20,
+            shareInTO: 26.10,
+            catAPct: 75.38,
+            catBPct: 21.82,
+            catCPct: 2.80,
+            otherPct: 0.00,
+            ordersCount: 21,
+            ordersTO: 1148313.00,
+            checksCount: 9,
+            checksTO: 28013.20
+          },
+          {
+            id: 'emp_puzikova',
+            name: 'Пузикова Елена Викторовна',
+            totalTO: 815134.75,
+            shareInTO: 18.09,
+            catAPct: 85.08,
+            catBPct: 12.47,
+            catCPct: 2.45,
+            otherPct: 0.00,
+            ordersCount: 24,
+            ordersTO: 792320.90,
+            checksCount: 8,
+            checksTO: 22813.85
+          },
+          {
+            id: 'emp_shhaulin',
+            name: 'Щаулин Алексей Васильевич',
+            totalTO: 748894.35,
+            shareInTO: 16.74,
+            catAPct: 68.14,
+            catBPct: 29.13,
+            catCPct: 2.69,
+            otherPct: 0.03,
+            ordersCount: 18,
+            ordersTO: 727790.80,
+            checksCount: 8,
+            checksTO: 21103.55
+          },
+          {
+            id: 'emp_karpaeva',
+            name: 'Карпаева Светлана Сергеевна',
+            totalTO: 133239.00,
+            shareInTO: 2.96,
+            catAPct: 77.51,
+            catBPct: 0.75,
+            catCPct: 21.74,
+            otherPct: 0.00,
+            ordersCount: 1,
+            ordersTO: 132240.00,
+            checksCount: 1,
+            checksTO: 999.00
+          },
+          {
+            id: 'emp_sviridova',
+            name: 'Свиридова Алина Дмитриевна',
+            totalTO: 101099.00,
+            shareInTO: 2.24,
+            catAPct: 89.04,
+            catBPct: 10.96,
+            catCPct: 0.00,
+            otherPct: 0.00,
+            ordersCount: 5,
+            ordersTO: 101099.00,
+            checksCount: 0,
+            checksTO: 0.00
+          },
+          {
+            id: 'emp_machneva',
+            name: 'Мачнева Наталья Вячеславовна',
+            totalTO: 19714.00,
+            shareInTO: 0.44,
+            catAPct: 36.64,
+            catBPct: 63.36,
+            catCPct: 0.00,
+            otherPct: 0.00,
+            ordersCount: 1,
+            ordersTO: 12490.00,
+            checksCount: 2,
+            checksTO: 7224.00
+          },
+          {
+            id: 'emp_ozrokova',
+            name: 'Озрокова Алёна Хусеновна',
+            totalTO: 14590.00,
+            shareInTO: 0.32,
+            catAPct: 0.00,
+            catBPct: 0.00,
+            catCPct: 100.00,
+            otherPct: 0.00,
+            ordersCount: 1,
+            ordersTO: 14590.00,
+            checksCount: 0,
+            checksTO: 0.00
+          }
+        ]
+      };
+    }
+
+    let state = loadState();
+    let charts = {
+      priorities: null,
+      staffCatA: null,
+      payments: null,
+      directions: null
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createFresh1CSlice();
+        const parsed = JSON.parse(raw);
+        const fresh = createFresh1CSlice();
+        return {
+          ...fresh,
+          ...parsed,
+          storePriorities: { ...fresh.storePriorities, ...(parsed.storePriorities || {}) },
+          payments: { ...fresh.payments, ...(parsed.payments || {}) },
+          directions: Array.isArray(parsed.directions) && parsed.directions.length ? parsed.directions : fresh.directions,
+          staff: Array.isArray(parsed.staff) ? parsed.staff : fresh.staff
+        };
+      } catch (err) {
+        console.error('Ошибка чтения localStorage:', err);
+        return createFresh1CSlice();
+      }
+    }
+
+    function saveState(updateTimeLabel = true) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (updateTimeLabel) {
+          const el = document.getElementById('save-status-text');
+          if (el) {
+            const now = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+            el.textContent = `Сохранено в браузере в ${now}`;
+          }
+        }
+      } catch (err) {
+        console.error('Ошибка записи в localStorage:', err);
+        showToast('Не удалось сохранить в localStorage', 'error');
+      }
+    }
+
+    /**
+     * Форматирование чисел в русском стиле
+     */
+    function formatRub(val, decimals = 2) {
+      const num = Number(val) || 0;
+      const isWhole = Math.abs(num % 1) < 0.0001 && decimals === 2 ? false : decimals > 0;
+      const formatted = num.toLocaleString('ru-RU', {
+        minimumFractionDigits: isWhole ? decimals : 0,
+        maximumFractionDigits: isWhole ? decimals : 0
+      });
+      return `${formatted} ₽`;
+    }
+
+    function formatRubExact(val) {
+      const num = Number(val) || 0;
+      return `${num.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₽`;
+    }
+
+    function formatInt(val) {
+      return Math.round(Number(val) || 0).toLocaleString('ru-RU');
+    }
+
+    function formatPct(val, decimals = 2) {
+      const num = Number(val) || 0;
+      return `${num.toLocaleString('ru-RU', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}%`;
+    }
+
+    function formatSignedPct(val, decimals = 2) {
+      const num = Number(val) || 0;
+      const sign = num > 0 ? '+' : '';
+      return `${sign}${num.toLocaleString('ru-RU', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}%`;
+    }
+
+    function safeDiv(a, b) {
+      const numA = Number(a) || 0;
+      const numB = Number(b) || 0;
+      return numB > 0 ? numA / numB : 0;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const styles = {
+        info: 'border-indigo-500/40 bg-graphite-850 text-slate-100',
+        success: 'border-emerald-500/40 bg-emerald-950/95 text-emerald-100',
+        error: 'border-rose-500/40 bg-rose-950/95 text-rose-100'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto rounded-xl border px-4 py-3 text-xs sm:text-sm font-medium shadow-2xl transition-all duration-300 ${styles[type] || styles.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    /**
+     * Суммарный план по товарным направлениям (по умолчанию 12 500 222 ₽)
+     */
+    function getTotalDirectionsPlan() {
+      return (state.directions || []).reduce((sum, d) => sum + (Number(d.planRub) || 0), 0);
+    }
+
+    /**
+     * Суммарный факт по товарным направлениям (если введён; иначе fallback на общий ТО)
+     */
+    function getTotalDirectionsFact() {
+      return (state.directions || []).reduce((sum, d) => sum + (Number(d.factRub) || 0), 0);
+    }
+
+    /**
+     * Общий фактический ТО магазина
+     */
+    function getTotalFactTO() {
+      const ordersTO = Number(state.ordersFactTO) || 0;
+      const checksTO = Number(state.checksFactTO) || 0;
+      return ordersTO + checksTO;
+    }
+
+    /**
+     * Переключение режимов просмотра
+     */
+    function setViewMode(mode) {
+      state.viewMode = mode;
+      saveState();
+      renderAll();
+    }
+
+    /**
+     * Сброс к исходному срезу 1С
+     */
+    function resetToFresh1CSlice() {
+      state = createFresh1CSlice();
+      saveState();
+      renderAll();
+      showToast('Данные сброшены к исходному срезу из 1С', 'info');
+    }
+
+    /**
+     * Сортировка таблицы сотрудников
+     */
+    function setStaffSort(sortKey) {
+      state.staffSortBy = sortKey;
+      saveState();
+      renderStaff();
+    }
+
+    /**
+     * Рендер шапки и блока конверсии / прогноза
+     */
+    function renderHeaderAndConversion() {
+      const storeInput = document.getElementById('store-name-input');
+      const periodInput = document.getElementById('period-label-input');
+      const convPlanInput = document.getElementById('conv-plan-input');
+      const trafficInput = document.getElementById('traffic-fact-input');
+      const convFactInput = document.getElementById('conv-fact-input');
+
+      if (storeInput && document.activeElement !== storeInput) storeInput.value = state.storeName || '';
+      if (periodInput && document.activeElement !== periodInput) periodInput.value = state.periodLabel || '';
+      if (convPlanInput && document.activeElement !== convPlanInput) convPlanInput.value = Number(state.conversionPlanPct) || 0;
+      if (trafficInput && document.activeElement !== trafficInput) trafficInput.value = Number(state.trafficFact) || 0;
+      if (convFactInput && document.activeElement !== convFactInput) convFactInput.value = Number(state.conversionFactPct) || 0;
+
+      document.querySelectorAll('.view-mode-btn').forEach((btn) => {
+        const active = btn.dataset.viewMode === state.viewMode;
+        btn.className = active
+          ? 'view-mode-btn rounded-lg px-3.5 py-1.5 text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow transition cursor-pointer'
+          : 'view-mode-btn rounded-lg px-3.5 py-1.5 text-xs sm:text-sm font-medium text-slate-400 hover:text-white transition cursor-pointer';
+      });
+
+      const planCR = Number(state.conversionPlanPct) || 0;
+      const factCR = Number(state.conversionFactPct) || 0;
+      const traffic = Number(state.trafficFact) || 0;
+      const diffCR = factCR - planCR;
+
+      const diffBadge = document.getElementById('conv-diff-badge');
+      diffBadge.textContent = `${diffCR > 0 ? '+' : ''}${diffCR.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} п.п.`;
+      diffBadge.className = diffCR >= 0 ? 'font-bold text-emerald-400' : 'font-bold text-rose-400';
+
+      // Прогноз заказов по трафику и фактической конверсии
+      const forecastOrders = Math.round((traffic * factCR) / 100);
+      const avgOrderFact = safeDiv(state.ordersFactTO, state.ordersFactCount) || (Number(state.avgOrderPlan) || 43000);
+      const forecastTO = forecastOrders * avgOrderFact;
+
+      document.getElementById('conv-forecast-orders').textContent = `${formatInt(forecastOrders)} шт.`;
+      document.getElementById('conv-forecast-to').textContent = formatRub(forecastTO, 0);
+    }
+
+    /**
+     * Рендер 4 верхних KPI-карточек с учётом режима («Факт / Текущий срез», «План / Ориентиры», «План vs Факт»)
+     */
+    function renderKPIs() {
+      const mode = state.viewMode || 'fact';
+
+      // 1. Общий ТО
+      const factTO = getTotalFactTO();
+      const planTO = getTotalDirectionsPlan();
+      const pctTO = safeDiv(factTO, planTO) * 100;
+      const remTO = planTO - factTO;
+
+      const toBadge = document.getElementById('kpi-to-badge');
+      toBadge.textContent = formatPct(pctTO, 2);
+      toBadge.className = pctTO >= 100
+        ? 'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+        : pctTO >= 75
+          ? 'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums bg-amber-500/20 text-amber-300 border border-amber-500/30'
+          : 'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums bg-indigo-500/20 text-indigo-300 border border-indigo-500/30';
+
+      if (mode === 'plan') {
+        document.getElementById('kpi-to-main').textContent = formatRub(planTO, 0);
+        document.getElementById('kpi-to-sub1').textContent = `Факт ТО: ${formatRubExact(factTO)}`;
+        document.getElementById('kpi-to-sub2').textContent = `Выполнение сейчас: ${formatPct(pctTO, 2)}`;
+      } else if (mode === 'compare') {
+        document.getElementById('kpi-to-main').textContent = `${formatRubExact(factTO)}`;
+        document.getElementById('kpi-to-sub1').textContent = `План: ${formatRub(planTO, 0)} (${formatPct(pctTO, 2)})`;
+        document.getElementById('kpi-to-sub2').textContent = remTO >= 0
+          ? `Отставание от плана: -${formatRubExact(remTO)}`
+          : `Перевыполнение: +${formatRubExact(Math.abs(remTO))}`;
+      } else {
+        document.getElementById('kpi-to-main').textContent = formatRubExact(factTO);
+        document.getElementById('kpi-to-sub1').textContent = `План по направлениям: ${formatRub(planTO, 0)}`;
+        document.getElementById('kpi-to-sub2').textContent = remTO >= 0
+          ? `Остаток до плана: ${formatRubExact(remTO)}`
+          : `Сверх плана: +${formatRubExact(Math.abs(remTO))}`;
+      }
+      document.getElementById('kpi-to-bar').style.width = `${Math.min(Math.max(pctTO, 0), 100)}%`;
+
+      // 2. Заказы (без чеков)
+      const ordFact = Number(state.ordersFactCount) || 0;
+      const ordTO = Number(state.ordersFactTO) || 0;
+      const ordPlan = Number(state.ordersPlanCount) || 0;
+      const ordPct = safeDiv(ordFact, ordPlan) * 100;
+      const avgOrdFact = safeDiv(ordTO, ordFact);
+      const avgOrdPlan = Number(state.avgOrderPlan) || 43000;
+      const avgOrdDeltaPct = safeDiv(avgOrdFact - avgOrdPlan, avgOrdPlan) * 100;
+
+      document.getElementById('kpi-orders-badge').textContent = formatPct(ordPct, 2);
+      if (mode === 'plan') {
+        document.getElementById('kpi-orders-main').textContent = `${formatInt(ordPlan)} шт.`;
+        document.getElementById('kpi-orders-sum').textContent = `Ориентир ср. заказа: ${formatRub(avgOrdPlan, 0)}`;
+        document.getElementById('kpi-orders-avg').textContent = `Факт ср. заказ: ${formatRubExact(avgOrdFact)} (${formatSignedPct(avgOrdDeltaPct, 2)})`;
+        document.getElementById('kpi-orders-plan-line').textContent = `Факт сейчас: ${formatInt(ordFact)} шт. (${formatRubExact(ordTO)})`;
+      } else {
+        document.getElementById('kpi-orders-main').textContent = `${formatInt(ordFact)} шт.`;
+        document.getElementById('kpi-orders-sum').textContent = formatRubExact(ordTO);
+        document.getElementById('kpi-orders-avg').textContent = `Ср. заказ: ${formatRubExact(avgOrdFact)} vs план ${formatRub(avgOrdPlan, 0)} (${formatSignedPct(avgOrdDeltaPct, 2)})`;
+        document.getElementById('kpi-orders-plan-line').textContent = `План: ${formatInt(ordPlan)} шт. (осталось ${formatInt(Math.max(ordPlan - ordFact, 0))} шт.)`;
+      }
+      document.getElementById('kpi-orders-bar').style.width = `${Math.min(Math.max(ordPct, 0), 100)}%`;
+
+      // 3. Продажи по чеку
+      const chkFact = Number(state.checksFactCount) || 0;
+      const chkTO = Number(state.checksFactTO) || 0;
+      const chkPlan = Number(state.checksPlanCount) || 0;
+      const chkPct = safeDiv(chkFact, chkPlan) * 100;
+      const avgChkFact = safeDiv(chkTO, chkFact);
+      const avgChkPlan = Number(state.avgCheckPlan) || 3000;
+      const avgChkDeltaPct = safeDiv(avgChkFact - avgChkPlan, avgChkPlan) * 100;
+
+      document.getElementById('kpi-checks-badge').textContent = formatPct(chkPct, 2);
+      if (mode === 'plan') {
+        document.getElementById('kpi-checks-main').textContent = `${formatInt(chkPlan)} шт.`;
+        document.getElementById('kpi-checks-sum').textContent = `Ориентир ср. чека: ${formatRub(avgChkPlan, 0)}`;
+        document.getElementById('kpi-checks-avg').textContent = `Факт ср. чек: ${formatRubExact(avgChkFact)} (${formatSignedPct(avgChkDeltaPct, 2)})`;
+        document.getElementById('kpi-checks-plan-line').textContent = `Факт сейчас: ${formatInt(chkFact)} шт. (${formatRubExact(chkTO)})`;
+      } else {
+        document.getElementById('kpi-checks-main').textContent = `${formatInt(chkFact)} шт.`;
+        document.getElementById('kpi-checks-sum').textContent = formatRubExact(chkTO);
+        document.getElementById('kpi-checks-avg').textContent = `Ср. чек: ${formatRubExact(avgChkFact)} vs план ${formatRub(avgChkPlan, 0)} (${formatSignedPct(avgChkDeltaPct, 2)})`;
+        document.getElementById('kpi-checks-plan-line').textContent = `План: ${formatInt(chkPlan)} шт. (осталось ${formatInt(Math.max(chkPlan - chkFact, 0))} шт.)`;
+      }
+      document.getElementById('kpi-checks-bar').style.width = `${Math.min(Math.max(chkPct, 0), 100)}%`;
+
+      // 4. Доля Категории А по магазину
+      const prio = state.storePriorities || { a: 73.14, b: 22.33, c: 4.49, other: 0.05 };
+      const pA = Number(prio.a) || 0;
+      const pB = Number(prio.b) || 0;
+      const pC = Number(prio.c) || 0;
+      const pO = Number(prio.other) || 0;
+      const estCatATO = (factTO * pA) / 100;
+
+      document.getElementById('kpi-cata-main').textContent = formatPct(pA, 2);
+      document.getElementById('kpi-cata-sub1').textContent = `B: ${formatPct(pB, 2)} • C: ${formatPct(pC, 2)} • Прочее: ${formatPct(pO, 2)}`;
+      document.getElementById('kpi-cata-sub2').textContent = `Объём Кат. А от ТО: ${formatRubExact(estCatATO)}`;
+
+      document.getElementById('kpi-cata-bar-a').style.width = `${Math.min(Math.max(pA, 0), 100)}%`;
+      document.getElementById('kpi-cata-bar-b').style.width = `${Math.min(Math.max(pB, 0), 100)}%`;
+      document.getElementById('kpi-cata-bar-c').style.width = `${Math.min(Math.max(pC, 0), 100)}%`;
+    }
+
+    /**
+     * Рендер блока «Категория А и приоритеты продаж (A / B / C)»
+     */
+    function renderPrioritiesBlock() {
+      const prio = state.storePriorities || { a: 73.14, b: 22.33, c: 4.49, other: 0.05 };
+      const rows = [
+        { key: 'a', label: 'Категория A', pct: Number(prio.a) || 0, color: '#f87171', barClass: 'bg-rose-400' },
+        { key: 'b', label: 'Категория B', pct: Number(prio.b) || 0, color: '#fbbf24', barClass: 'bg-amber-400' },
+        { key: 'c', label: 'Категория C', pct: Number(prio.c) || 0, color: '#34d399', barClass: 'bg-emerald-400' },
+        { key: 'other', label: 'Без приоритета / прочее', pct: Number(prio.other) || 0, color: '#a5b4fc', barClass: 'bg-indigo-300' }
+      ];
+
+      document.getElementById('priority-store-ref').textContent = formatPct(rows[0].pct, 2);
+
+      document.getElementById('priorities-bars-list').innerHTML = rows.map((r) => `
+        <div>
+          <div class="flex items-center justify-between text-xs mb-1 tabular-nums">
+            <span class="font-medium text-slate-200">${r.label}</span>
+            <span class="font-bold text-white">${formatPct(r.pct, 2)}</span>
+          </div>
+          <div class="h-2.5 w-full rounded-full bg-graphite-950 overflow-hidden border border-slate-800/80">
+            <div class="h-full rounded-full transition-all duration-500 ${r.barClass}" style="width: ${Math.min(Math.max(r.pct, 0), 100)}%"></div>
+          </div>
+        </div>
+      `).join('');
+
+      // График структуры приоритетов по магазину
+      const pCtx = document.getElementById('storePrioritiesChart').getContext('2d');
+      if (charts.priorities) charts.priorities.destroy();
+      charts.priorities = new Chart(pCtx, {
+        type: 'doughnut',
+        data: {
+          labels: rows.map((r) => r.label),
+          datasets: [{
+            data: rows.map((r) => r.pct),
+            backgroundColor: rows.map((r) => r.color),
+            borderColor: '#141923',
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '58%',
+          plugins: {
+            legend: {
+              position: 'right',
+              labels: { color: '#cbd5e1', boxWidth: 10, padding: 8, font: { size: 11, family: 'Inter' } }
+            },
+            tooltip: {
+              backgroundColor: '#0f131a',
+              titleColor: '#f8fafc',
+              bodyColor: '#e2e8f0',
+              borderColor: '#334155',
+              borderWidth: 1,
+              callbacks: {
+                label: (ctx) => ` ${formatPct(ctx.parsed || 0, 2)}`
+              }
+            }
+          }
+        }
+      });
+
+      // График доли Кат. А внутри продаж каждого сотрудника
+      const staffList = [...(state.staff || [])].sort((a, b) => (Number(b.catAPct) || 0) - (Number(a.catAPct) || 0));
+      const sCtx = document.getElementById('staffCatAChart').getContext('2d');
+      if (charts.staffCatA) charts.staffCatA.destroy();
+      charts.staffCatA = new Chart(sCtx, {
+        type: 'bar',
+        data: {
+          labels: staffList.map((s) => s.name.split(' ')[0]),
+          datasets: [{
+            label: 'Доля Кат. А внутри продаж, %',
+            data: staffList.map((s) => Number(s.catAPct) || 0),
+            backgroundColor: staffList.map((s) =>
+              (Number(s.catAPct) || 0) >= rows[0].pct
+                ? 'rgba(52, 211, 153, 0.82)'
+                : 'rgba(248, 113, 113, 0.80)'
+            ),
+            borderRadius: 7,
+            maxBarThickness: 36
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0f131a',
+              titleColor: '#f8fafc',
+              bodyColor: '#e2e8f0',
+              borderColor: '#334155',
+              borderWidth: 1,
+              callbacks: {
+                title: (items) => {
+                  const idx = items[0]?.dataIndex ?? 0;
+                  return staffList[idx]?.name || '';
+                },
+                label: (ctx) => ` Кат. А внутри продаж: ${formatPct(ctx.parsed.y || 0, 2)}`
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: '#cbd5e1', font: { size: 11, family: 'Inter' } }
+            },
+            y: {
+              min: 0,
+              max: 100,
+              grid: { color: 'rgba(148, 163, 184, 0.1)' },
+              ticks: {
+                color: '#94a3b8',
+                font: { size: 11, family: 'Inter' },
+                callback: (v) => `${v}%`
+              }
+            }
+          }
+        }
+      });
+    }
+
+    /**
+     * Рендер блока «Оплаты по магазину» + сверка с Общим ТО
+     */
+    function renderPayments() {
+      const pay = state.payments || { acquiring: 1197500, cash: 543545.90, sbp: 460919.65 };
+      const acq = Number(pay.acquiring) || 0;
+      const cash = Number(pay.cash) || 0;
+      const sbp = Number(pay.sbp) || 0;
+      const totalPay = acq + cash + sbp;
+      const nonCash = acq + sbp;
+
+      const acqPct = safeDiv(acq, totalPay) * 100;
+      const cashPct = safeDiv(cash, totalPay) * 100;
+      const sbpPct = safeDiv(sbp, totalPay) * 100;
+      const nonCashPct = safeDiv(nonCash, totalPay) * 100;
+
+      document.getElementById('pay-total-badge').textContent = formatRubExact(totalPay);
+      document.getElementById('pay-acq-val').textContent = formatRubExact(acq);
+      document.getElementById('pay-acq-pct').textContent = `(${formatPct(acqPct, 2)})`;
+
+      document.getElementById('pay-cash-val').textContent = formatRubExact(cash);
+      document.getElementById('pay-cash-pct').textContent = `(${formatPct(cashPct, 2)})`;
+
+      document.getElementById('pay-sbp-val').textContent = formatRubExact(sbp);
+      document.getElementById('pay-sbp-pct').textContent = `(${formatPct(sbpPct, 2)})`;
+
+      document.getElementById('pay-noncash-val').textContent = formatRubExact(nonCash);
+      document.getElementById('pay-noncash-pct').textContent = `(${formatPct(nonCashPct, 2)})`;
+
+      const totalTO = getTotalFactTO();
+      const diff = totalPay - totalTO;
+      const payShareOfTO = safeDiv(totalPay, totalTO) * 100;
+
+      document.getElementById('pay-to-diff').textContent = `${diff > 0 ? '+' : ''}${formatRubExact(diff)}`;
+      document.getElementById('pay-to-note').textContent =
+        `Оплаты составляют ${formatPct(payShareOfTO, 2)} от Общего ТО (${formatRubExact(totalTO)}). Разница отражает предоплаты, рассрочки/кредиты или ожидающие доплаты/отгрузки заказы.`;
+
+      const ctx = document.getElementById('paymentsChart').getContext('2d');
+      if (charts.payments) charts.payments.destroy();
+      charts.payments = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Эквайринг', 'Наличные', 'Эквайринг СБП'],
+          datasets: [{
+            label: 'Сумма оплат, ₽',
+            data: [acq, cash, sbp],
+            backgroundColor: ['rgba(56, 189, 248, 0.82)', 'rgba(251, 191, 36, 0.82)', 'rgba(52, 211, 153, 0.82)'],
+            borderColor: ['#38bdf8', '#fbbf24', '#34d399'],
+            borderWidth: 1.5,
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0f131a',
+              titleColor: '#f8fafc',
+              bodyColor: '#e2e8f0',
+              borderColor: '#334155',
+              borderWidth: 1,
+              callbacks: {
+                label: (c) => ` ${formatRubExact(c.parsed.y || 0)}`
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: '#cbd5e1', font: { size: 11, family: 'Inter' } }
+            },
+            y: {
+              grid: { color: 'rgba(148, 163, 184, 0.1)' },
+              ticks: {
+                color: '#94a3b8',
+                font: { size: 10, family: 'Inter' },
+                callback: (v) => v >= 1000000 ? `${(v / 1000000).toFixed(1)}М` : v >= 1000 ? `${Math.round(v / 1000)}к` : v
+              }
+            }
+          }
+        }
+      });
+    }
+
+    /**
+     * Рендер блока «План по товарным направлениям (доли и суммы)» с inline-вводом факта
+     */
+    function renderDirections() {
+      const dirs = state.directions || [];
+      const totalPlan = getTotalDirectionsPlan();
+      const totalFact = getTotalDirectionsFact();
+
+      document.getElementById('dir-total-plan').textContent = formatRub(totalPlan, 0);
+
+      const tbody = document.getElementById('directions-table-body');
+      tbody.innerHTML = dirs.map((d, idx) => {
+        const plan = Number(d.planRub) || 0;
+        const fact = Number(d.factRub) || 0;
+        const rem = plan - fact;
+        const pct = safeDiv(fact, plan) * 100;
+
+        return `
+          <tr class="hover:bg-graphite-850/60 transition">
+            <td class="py-2.5 px-3 font-semibold text-white whitespace-nowrap">
+              <span class="inline-block h-2.5 w-2.5 rounded-full mr-2" style="background-color: ${d.color || '#818cf8'}"></span>
+              ${escapeHtml(d.name)}
+            </td>
+            <td class="py-2.5 px-3 text-right text-slate-300">${formatPct(d.sharePct, 0)}</td>
+            <td class="py-2.5 px-3 text-right font-medium text-slate-200">${formatRub(plan, 0)}</td>
+            <td class="py-2.5 px-3 text-right">
+              <input
+                type="number"
+                step="100"
+                aria-label="Факт по направлению ${escapeHtml(d.name)}"
+                value="${fact}"
+                onchange="updateDirectionFact(${idx}, this.value)"
+                class="w-28 sm:w-32 rounded-lg bg-graphite-950 border border-slate-700/80 focus:border-indigo-400 outline-none px-2 py-1 text-right text-xs sm:text-sm font-semibold text-white tabular-nums"
+              />
+            </td>
+            <td class="py-2.5 px-3 text-right ${rem >= 0 ? 'text-amber-300' : 'text-emerald-400'} font-medium">
+              ${rem >= 0 ? formatRub(rem, 0) : `+${formatRub(Math.abs(rem), 0)}`}
+            </td>
+            <td class="py-2.5 px-3 text-right font-semibold text-indigo-300">
+              ${formatPct(pct, 1)}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      const totalShare = dirs.reduce((a, b) => a + (Number(b.sharePct) || 0), 0);
+      const totalRem = totalPlan - totalFact;
+      const totalPct = safeDiv(totalFact, totalPlan) * 100;
+
+      document.getElementById('directions-table-foot').innerHTML = `
+        <tr>
+          <td class="py-2.5 px-3">Итого</td>
+          <td class="py-2.5 px-3 text-right">${formatPct(totalShare, 0)}</td>
+          <td class="py-2.5 px-3 text-right text-white">${formatRub(totalPlan, 0)}</td>
+          <td class="py-2.5 px-3 text-right text-emerald-300">${formatRub(totalFact, 0)}</td>
+          <td class="py-2.5 px-3 text-right text-amber-300">${formatRub(totalRem, 0)}</td>
+          <td class="py-2.5 px-3 text-right text-indigo-300">${formatPct(totalPct, 2)}</td>
+        </tr>
+      `;
+
+      const ctx = document.getElementById('directionsChart').getContext('2d');
+      if (charts.directions) charts.directions.destroy();
+      charts.directions = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: dirs.map((d) => `${d.name} (${d.sharePct}%)`),
+          datasets: [
+            {
+              label: 'План, ₽',
+              data: dirs.map((d) => Number(d.planRub) || 0),
+              backgroundColor: 'rgba(99, 102, 241, 0.55)',
+              borderColor: '#818cf8',
+              borderWidth: 1,
+              borderRadius: 6
+            },
+            {
+              label: 'Факт (введённый), ₽',
+              data: dirs.map((d) => Number(d.factRub) || 0),
+              backgroundColor: 'rgba(52, 211, 153, 0.82)',
+              borderColor: '#34d399',
+              borderWidth: 1,
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: { color: '#cbd5e1', boxWidth: 12, font: { size: 11, family: 'Inter' } }
+            },
+            tooltip: {
+              backgroundColor: '#0f131a',
+              titleColor: '#f8fafc',
+              bodyColor: '#e2e8f0',
+              borderColor: '#334155',
+              borderWidth: 1,
+              callbacks: {
+                label: (c) => ` ${c.dataset.label}: ${formatRub(c.parsed.y || 0, 0)}`
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: '#cbd5e1', font: { size: 11, family: 'Inter' } }
+            },
+            y: {
+              grid: { color: 'rgba(148, 163, 184, 0.1)' },
+              ticks: {
+                color: '#94a3b8',
+                font: { size: 10, family: 'Inter' },
+                callback: (v) => v >= 1000000 ? `${(v / 1000000).toFixed(1)}М` : v >= 1000 ? `${Math.round(v / 1000)}к` : v
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function updateDirectionFact(index, rawValue) {
+      if (!state.directions[index]) return;
+      state.directions[index].factRub = Number(rawValue) || 0;
+      saveState();
+      renderDirections();
+    }
+
+    /**
+     * Рендер блока «Рейтинг сотрудников» с 7 вариантами сортировки
+     */
+    function renderStaff() {
+      const sortKey = state.staffSortBy || 'totalTO';
+      const selectEl = document.getElementById('staff-sort-select');
+      if (selectEl) selectEl.value = sortKey;
+
+      const list = (state.staff || []).map((s) => {
+        const totalTO = Number(s.totalTO) || 0;
+        const shareInTO = Number(s.shareInTO) || 0;
+        const catAPct = Number(s.catAPct) || 0;
+        const catBPct = Number(s.catBPct) || 0;
+        const catCPct = Number(s.catCPct) || 0;
+        const otherPct = Number(s.otherPct) || 0;
+        const ordersCount = Number(s.ordersCount) || 0;
+        const ordersTO = Number(s.ordersTO) || 0;
+        const checksCount = Number(s.checksCount) || 0;
+        const checksTO = Number(s.checksTO) || 0;
+        const avgOrder = safeDiv(ordersTO, ordersCount);
+        const avgCheck = safeDiv(checksTO, checksCount);
+
+        return {
+          ...s,
+          totalTO,
+          shareInTO,
+          catAPct,
+          catBPct,
+          catCPct,
+          otherPct,
+          ordersCount,
+          ordersTO,
+          checksCount,
+          checksTO,
+          avgOrder,
+          avgCheck
+        };
+      });
+
+      const sorted = [...list].sort((a, b) => (Number(b[sortKey]) || 0) - (Number(a[sortKey]) || 0));
+
+      const tbody = document.getElementById('staff-rating-body');
+      tbody.innerHTML = sorted.map((p, idx) => {
+        let rankBadge = `<span class="text-slate-400 font-bold">${idx + 1}</span>`;
+        if (idx === 0) rankBadge = '🥇';
+        else if (idx === 1) rankBadge = '🥈';
+        else if (idx === 2) rankBadge = '🥉';
+
+        const catAColor = p.catAPct >= 73.14
+          ? 'text-emerald-400 font-bold'
+          : p.catAPct >= 50
+            ? 'text-amber-300 font-semibold'
+            : 'text-rose-400 font-semibold';
+
+        return `
+          <tr class="hover:bg-graphite-850/70 transition">
+            <td class="py-3 px-3 text-center">${rankBadge}</td>
+            <td class="py-3 px-3 font-semibold text-white whitespace-nowrap">${escapeHtml(p.name)}</td>
+            <td class="py-3 px-3 text-right font-bold text-white whitespace-nowrap">${formatRubExact(p.totalTO)}</td>
+            <td class="py-3 px-3 text-right text-sky-300 font-semibold whitespace-nowrap">${formatPct(p.shareInTO, 2)}</td>
+            <td class="py-3 px-3 text-right whitespace-nowrap ${catAColor}">${formatPct(p.catAPct, 2)}</td>
+            <td class="py-3 px-3 min-w-[190px]">
+              <div class="flex items-center justify-between text-[11px] text-slate-300 mb-1">
+                <span>A: ${formatPct(p.catAPct, 1)}</span>
+                <span>B: ${formatPct(p.catBPct, 1)}</span>
+                <span>C: ${formatPct(p.catCPct, 1)}</span>
+              </div>
+              <div class="h-2 w-full rounded-full bg-graphite-950 overflow-hidden flex border border-slate-800/80">
+                <div class="h-full bg-rose-400" style="width: ${Math.min(Math.max(p.catAPct, 0), 100)}%"></div>
+                <div class="h-full bg-amber-400" style="width: ${Math.min(Math.max(p.catBPct, 0), 100)}%"></div>
+                <div class="h-full bg-emerald-400" style="width: ${Math.min(Math.max(p.catCPct, 0), 100)}%"></div>
+                <div class="h-full bg-indigo-300" style="width: ${Math.min(Math.max(p.otherPct, 0), 100)}%"></div>
+              </div>
+            </td>
+            <td class="py-3 px-3 text-right whitespace-nowrap">
+              <div class="font-semibold text-slate-100">${formatInt(p.ordersCount)} шт. • ${formatRubExact(p.ordersTO)}</div>
+              <div class="text-[11px] text-slate-400">Ср. заказ: ${p.ordersCount > 0 ? formatRubExact(p.avgOrder) : '—'}</div>
+            </td>
+            <td class="py-3 px-3 text-right whitespace-nowrap">
+              <div class="font-semibold text-slate-100">${formatInt(p.checksCount)} шт. • ${formatRubExact(p.checksTO)}</div>
+              <div class="text-[11px] text-slate-400">Ср. чек: ${p.checksCount > 0 ? formatRubExact(p.avgCheck) : '—'}</div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      const sumTO = sorted.reduce((a, b) => a + b.totalTO, 0);
+      const sumShare = sorted.reduce((a, b) => a + b.shareInTO, 0);
+      const weightedCatA = sumTO > 0
+        ? sorted.reduce((a, b) => a + b.totalTO * b.catAPct, 0) / sumTO
+        : 0;
+      const sumOrders = sorted.reduce((a, b) => a + b.ordersCount, 0);
+      const sumOrdersTO = sorted.reduce((a, b) => a + b.ordersTO, 0);
+      const sumChecks = sorted.reduce((a, b) => a + b.checksCount, 0);
+      const sumChecksTO = sorted.reduce((a, b) => a + b.checksTO, 0);
+
+      document.getElementById('staff-rating-foot').innerHTML = `
+        <tr>
+          <td class="py-3 px-3" colspan="2">Итого по сотрудникам (${sorted.length} чел.)</td>
+          <td class="py-3 px-3 text-right text-white">${formatRubExact(sumTO)}</td>
+          <td class="py-3 px-3 text-right text-sky-300">${formatPct(sumShare, 2)}</td>
+          <td class="py-3 px-3 text-right text-emerald-300">${formatPct(weightedCatA, 2)}</td>
+          <td class="py-3 px-3 text-xs text-slate-400">Взвешенная доля Кат. А</td>
+          <td class="py-3 px-3 text-right text-slate-100">${formatInt(sumOrders)} шт. • ${formatRubExact(sumOrdersTO)}</td>
+          <td class="py-3 px-3 text-right text-slate-100">${formatInt(sumChecks)} шт. • ${formatRubExact(sumChecksTO)}</td>
+        </tr>
+      `;
+    }
+
+    function renderAll() {
+      renderHeaderAndConversion();
+      renderKPIs();
+      renderPrioritiesBlock();
+      renderPayments();
+      renderDirections();
+      renderStaff();
+    }
+
+    /**
+     * МОДАЛЬНОЕ ОКНО РЕДАКТИРОВАНИЯ ДАННЫХ
+     */
+    function openEditorModal(tab = 'store') {
+      populateStoreEditorForm();
+      populateStaffEditorForm();
+      switchEditorTab(tab);
+      const modal = document.getElementById('editor-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeEditorModal() {
+      const modal = document.getElementById('editor-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function switchEditorTab(tabName) {
+      document.querySelectorAll('.editor-tab').forEach((btn) => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = active
+          ? 'editor-tab rounded-xl px-3.5 py-2 font-semibold bg-indigo-600 text-white transition cursor-pointer'
+          : 'editor-tab rounded-xl px-3.5 py-2 font-medium text-slate-400 hover:text-white transition cursor-pointer';
+      });
+      document.querySelectorAll('.editor-tab-content').forEach((el) => {
+        el.classList.toggle('hidden', el.id !== `tab-content-${tabName}`);
+      });
+    }
+
+    function populateStoreEditorForm() {
+      document.getElementById('ed-orders-fact').value = Number(state.ordersFactCount) || 0;
+      document.getElementById('ed-orders-to').value = Number(state.ordersFactTO) || 0;
+      document.getElementById('ed-orders-plan').value = Number(state.ordersPlanCount) || 0;
+      document.getElementById('ed-avg-order-plan').value = Number(state.avgOrderPlan) || 43000;
+
+      document.getElementById('ed-checks-fact').value = Number(state.checksFactCount) || 0;
+      document.getElementById('ed-checks-to').value = Number(state.checksFactTO) || 0;
+      document.getElementById('ed-checks-plan').value = Number(state.checksPlanCount) || 0;
+      document.getElementById('ed-avg-check-plan').value = Number(state.avgCheckPlan) || 3000;
+
+      document.getElementById('ed-conv-plan').value = Number(state.conversionPlanPct) || 12;
+      document.getElementById('ed-conv-fact').value = Number(state.conversionFactPct) || 0;
+      document.getElementById('ed-traffic-fact').value = Number(state.trafficFact) || 0;
+
+      const prio = state.storePriorities || {};
+      document.getElementById('ed-prio-a').value = Number(prio.a) || 0;
+      document.getElementById('ed-prio-b').value = Number(prio.b) || 0;
+      document.getElementById('ed-prio-c').value = Number(prio.c) || 0;
+      document.getElementById('ed-prio-other').value = Number(prio.other) || 0;
+
+      const pay = state.payments || {};
+      document.getElementById('ed-pay-acq').value = Number(pay.acquiring) || 0;
+      document.getElementById('ed-pay-cash').value = Number(pay.cash) || 0;
+      document.getElementById('ed-pay-sbp').value = Number(pay.sbp) || 0;
+
+      const dirsList = document.getElementById('ed-directions-list');
+      dirsList.innerHTML = (state.directions || []).map((d, i) => `
+        <div class="ed-dir-row glass-card-subtle rounded-xl p-3 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end" data-id="${escapeHtml(d.id || 'dir_' + i)}" data-color="${escapeHtml(d.color || '#818cf8')}">
+          <div class="sm:col-span-3">
+            <label class="block text-[11px] text-slate-400 mb-1">Направление</label>
+            <input type="text" class="d-name w-full rounded-lg bg-graphite-950 border border-slate-700 px-2.5 py-1.5 text-xs sm:text-sm text-white outline-none" value="${escapeHtml(d.name)}" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] text-slate-400 mb-1">Доля, %</label>
+            <input type="number" step="0.1" class="d-share w-full rounded-lg bg-graphite-950 border border-slate-700 px-2.5 py-1.5 text-xs sm:text-sm text-white tabular-nums outline-none" value="${Number(d.sharePct) || 0}" />
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-[11px] text-slate-400 mb-1">План, ₽</label>
+            <input type="number" step="1" class="d-plan w-full rounded-lg bg-graphite-950 border border-slate-700 px-2.5 py-1.5 text-xs sm:text-sm text-white tabular-nums outline-none" value="${Number(d.planRub) || 0}" />
+          </div>
+          <div class="sm:col-span-4">
+            <label class="block text-[11px] text-slate-400 mb-1">Факт, ₽</label>
+            <input type="number" step="1" class="d-fact w-full rounded-lg bg-graphite-950 border border-slate-700 px-2.5 py-1.5 text-xs sm:text-sm text-white tabular-nums outline-none" value="${Number(d.factRub) || 0}" />
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function recalcDirectionsPlanFromTotal() {
+      const totalBase = 12500222;
+      const rows = Array.from(document.querySelectorAll('#ed-directions-list .ed-dir-row'));
+      rows.forEach((row) => {
+        const share = Number(row.querySelector('.d-share')?.value) || 0;
+        const planInput = row.querySelector('.d-plan');
+        if (planInput) {
+          planInput.value = Math.round((totalBase * share) / 100);
+        }
+      });
+      showToast('План по направлениям пересчитан по долям от 12 500 222 ₽', 'info');
+    }
+
+    function populateStaffEditorForm() {
+      const container = document.getElementById('ed-staff-list');
+      container.innerHTML = (state.staff || []).map((s, idx) => renderStaffEditorCardHtml(s, idx)).join('');
+    }
+
+    function renderStaffEditorCardHtml(s = {}, idx = 0) {
+      return `
+        <div class="ed-staff-card glass-card-subtle rounded-xl p-3.5 space-y-2.5" data-id="${escapeHtml(s.id || 'emp_' + idx)}">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-indigo-300">Сотрудник #${idx + 1}</span>
+            <button
+              type="button"
+              onclick="this.closest('.ed-staff-card').remove()"
+              class="rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 text-rose-300 px-2.5 py-1 text-xs font-medium transition cursor-pointer"
+            >
+              Удалить
+            </button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 text-xs">
+            <div class="lg:col-span-2">
+              <label class="block text-[11px] text-slate-400 mb-1">ФИО продавца</label>
+              <input type="text" class="st-name w-full rounded-lg bg-graphite-950 border border-slate-700 px-2.5 py-1.5 text-sm text-white outline-none focus:border-indigo-400" value="${escapeHtml(s.name || '')}" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Общий ТО, ₽</label>
+              <input type="number" step="0.01" class="st-to w-full rounded-lg bg-graphite-950 border border-slate-700 px-2.5 py-1.5 text-sm text-white tabular-nums outline-none" value="${Number(s.totalTO) || 0}" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Доля в обороте, %</label>
+              <input type="number" step="0.01" class="st-share w-full rounded-lg bg-graphite-950 border border-slate-700 px-2.5 py-1.5 text-sm text-white tabular-nums outline-none" value="${Number(s.shareInTO) || 0}" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Кат. А внутри, %</label>
+              <input type="number" step="0.01" class="st-cata w-full rounded-lg bg-graphite-950 border border-slate-700 px-2.5 py-1.5 text-sm text-white tabular-nums outline-none" value="${Number(s.catAPct) || 0}" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Кат. B / C / Прочее, %</label>
+              <div class="grid grid-cols-3 gap-1">
+                <input type="number" step="0.01" title="Кат. B %" class="st-catb w-full rounded-lg bg-graphite-950 border border-slate-700 px-1.5 py-1.5 text-xs text-white tabular-nums outline-none" value="${Number(s.catBPct) || 0}" />
+                <input type="number" step="0.01" title="Кат. C %" class="st-catc w-full rounded-lg bg-graphite-950 border border-slate-700 px-1.5 py-1.5 text-xs text-white tabular-nums outline-none" value="${Number(s.catCPct) || 0}" />
+                <input type="number" step="0.01" title="Прочее %" class="st-other w-full rounded-lg bg-graphite-950 border border-slate-700 px-1.5 py-1.5 text-xs text-white tabular-nums outline-none" value="${Number(s.otherPct) || 0}" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Заказов, шт.</label>
+              <input type="number" step="1" class="st-ord-cnt w-full rounded-lg bg-graphite-950 border border-slate-700 px-2.5 py-1.5 text-sm text-white tabular-nums outline-none" value="${Number(s.ordersCount) || 0}" />
+            </div>
+            <div class="lg:col-span-2">
+              <label class="block text-[11px] text-slate-400 mb-1">ТО заказов, ₽</label>
+              <input type="number" step="0.01" class="st-ord-to w-full rounded-lg bg-graphite-950 border border-slate-700 px-2.5 py-1.5 text-sm text-white tabular-nums outline-none" value="${Number(s.ordersTO) || 0}" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Чеков, шт.</label>
+              <input type="number" step="1" class="st-chk-cnt w-full rounded-lg bg-graphite-950 border border-slate-700 px-2.5 py-1.5 text-sm text-white tabular-nums outline-none" value="${Number(s.checksCount) || 0}" />
+            </div>
+            <div class="lg:col-span-2">
+              <label class="block text-[11px] text-slate-400 mb-1">ТО по чекам, ₽</label>
+              <input type="number" step="0.01" class="st-chk-to w-full rounded-lg bg-graphite-950 border border-slate-700 px-2.5 py-1.5 text-sm text-white tabular-nums outline-none" value="${Number(s.checksTO) || 0}" />
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function addStaffEditorCard() {
+      const container = document.getElementById('ed-staff-list');
+      const count = container.querySelectorAll('.ed-staff-card').length;
+      const wrapper = document.createElement('div');
+      wrapper.innerHTML = renderStaffEditorCardHtml({ id: `emp_${Date.now()}`, name: '' }, count);
+      container.appendChild(wrapper.firstElementChild);
+    }
+
+    function saveAllEditorChanges() {
+      state.ordersFactCount = Number(document.getElementById('ed-orders-fact').value) || 0;
+      state.ordersFactTO = Number(document.getElementById('ed-orders-to').value) || 0;
+      state.ordersPlanCount = Number(document.getElementById('ed-orders-plan').value) || 0;
+      state.avgOrderPlan = Number(document.getElementById('ed-avg-order-plan').value) || 43000;
+
+      state.checksFactCount = Number(document.getElementById('ed-checks-fact').value) || 0;
+      state.checksFactTO = Number(document.getElementById('ed-checks-to').value) || 0;
+      state.checksPlanCount = Number(document.getElementById('ed-checks-plan').value) || 0;
+      state.avgCheckPlan = Number(document.getElementById('ed-avg-check-plan').value) || 3000;
+
+      state.conversionPlanPct = Number(document.getElementById('ed-conv-plan').value) || 0;
+      state.conversionFactPct = Number(document.getElementById('ed-conv-fact').value) || 0;
+      state.trafficFact = Number(document.getElementById('ed-traffic-fact').value) || 0;
+
+      state.storePriorities = {
+        a: Number(document.getElementById('ed-prio-a').value) || 0,
+        b: Number(document.getElementById('ed-prio-b').value) || 0,
+        c: Number(document.getElementById('ed-prio-c').value) || 0,
+        other: Number(document.getElementById('ed-prio-other').value) || 0
+      };
+
+      state.payments = {
+        acquiring: Number(document.getElementById('ed-pay-acq').value) || 0,
+        cash: Number(document.getElementById('ed-pay-cash').value) || 0,
+        sbp: Number(document.getElementById('ed-pay-sbp').value) || 0
+      };
+
+      const dirRows = Array.from(document.querySelectorAll('#ed-directions-list .ed-dir-row'));
+      if (dirRows.length > 0) {
+        state.directions = dirRows.map((row, idx) => ({
+          id: row.dataset.id || `dir_${idx}`,
+          name: row.querySelector('.d-name')?.value.trim() || `Направление ${idx + 1}`,
+          sharePct: Number(row.querySelector('.d-share')?.value) || 0,
+          planRub: Number(row.querySelector('.d-plan')?.value) || 0,
+          factRub: Number(row.querySelector('.d-fact')?.value) || 0,
+          color: row.dataset.color || '#818cf8'
+        }));
+      }
+
+      const staffCards = Array.from(document.querySelectorAll('#ed-staff-list .ed-staff-card'));
+      state.staff = staffCards.map((card, idx) => ({
+        id: card.dataset.id || `emp_${idx}`,
+        name: card.querySelector('.st-name')?.value.trim() || `Продавец ${idx + 1}`,
+        totalTO: Number(card.querySelector('.st-to')?.value) || 0,
+        shareInTO: Number(card.querySelector('.st-share')?.value) || 0,
+        catAPct: Number(card.querySelector('.st-cata')?.value) || 0,
+        catBPct: Number(card.querySelector('.st-catb')?.value) || 0,
+        catCPct: Number(card.querySelector('.st-catc')?.value) || 0,
+        otherPct: Number(card.querySelector('.st-other')?.value) || 0,
+        ordersCount: Number(card.querySelector('.st-ord-cnt')?.value) || 0,
+        ordersTO: Number(card.querySelector('.st-ord-to')?.value) || 0,
+        checksCount: Number(card.querySelector('.st-chk-cnt')?.value) || 0,
+        checksTO: Number(card.querySelector('.st-chk-to')?.value) || 0
+      }));
+
+      saveState();
+      renderAll();
+      closeEditorModal();
+      showToast('Все изменения сохранены', 'success');
+    }
+
+    /**
+     * ЭКСПОРТ И ИМПОРТ JSON / CSV
+     */
+    function exportJSON() {
+      try {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `store62_rzn8_1c_dashboard.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('JSON экспортирован', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Ошибка экспорта JSON', 'error');
+      }
+    }
+
+    function exportCSV() {
+      try {
+        const lines = [];
+        lines.push('Продавец;Общий_ТО;Доля_в_обороте_%;Кат_А_%;Кат_B_%;Кат_C_%;Прочее_%;Заказы_шт;ТО_заказов;Ср_заказ;Чеки_шт;ТО_чеков;Ср_чек');
+        (state.staff || []).forEach((s) => {
+          const avgOrd = safeDiv(s.ordersTO, s.ordersCount).toFixed(2);
+          const avgChk = safeDiv(s.checksTO, s.checksCount).toFixed(2);
+          lines.push([
+            s.name,
+            Number(s.totalTO || 0).toFixed(2),
+            Number(s.shareInTO || 0).toFixed(2),
+            Number(s.catAPct || 0).toFixed(2),
+            Number(s.catBPct || 0).toFixed(2),
+            Number(s.catCPct || 0).toFixed(2),
+            Number(s.otherPct || 0).toFixed(2),
+            Number(s.ordersCount || 0),
+            Number(s.ordersTO || 0).toFixed(2),
+            avgOrd,
+            Number(s.checksCount || 0),
+            Number(s.checksTO || 0).toFixed(2),
+            avgChk
+          ].join(';'));
+        });
+
+        const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `store62_rzn8_staff.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('CSV экспортирован', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Ошибка экспорта CSV', 'error');
+      }
+    }
+
+    function loadCurrentStateToTextarea() {
+      document.getElementById('io-raw-textarea').value = JSON.stringify(state, null, 2);
+    }
+
+    function handleFileImport(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        document.getElementById('io-raw-textarea').value = String(e.target?.result || '');
+        applyRawImport();
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    function applyRawImport() {
+      const raw = (document.getElementById('io-raw-textarea').value || '').trim();
+      if (!raw) {
+        showToast('Поле импорта пустое', 'error');
+        return;
+      }
+
+      if (raw.startsWith('{')) {
+        try {
+          const parsed = JSON.parse(raw);
+          state = { ...createFresh1CSlice(), ...parsed };
+          saveState();
+          renderAll();
+          closeEditorModal();
+          showToast('JSON импортирован', 'success');
+          return;
+        } catch (err) {
+          console.error(err);
+          showToast('Некорректный JSON', 'error');
+          return;
+        }
+      }
+
+      const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const parsedStaff = [];
+      const parseNum = (v) => Number(String(v || '0').replace(/\s+/g, '').replace(',', '.').replace(/[^\d.-]/g, '')) || 0;
+
+      lines.forEach((line) => {
+        const low = line.toLowerCase();
+        if (low.includes('продавец') && low.includes('общий_то')) return;
+        if (low.startsWith('итого')) return;
+
+        const sep = line.includes(';') ? ';' : (line.includes('\t') ? '\t' : ',');
+        const cols = line.split(sep).map((c) => c.trim());
+        if (cols.length >= 2) {
+          parsedStaff.push({
+            id: `imp_${Date.now()}_${parsedStaff.length}`,
+            name: cols[0],
+            totalTO: parseNum(cols[1]),
+            shareInTO: parseNum(cols[2]),
+            catAPct: parseNum(cols[3]),
+            catBPct: parseNum(cols[4]),
+            catCPct: parseNum(cols[5]),
+            otherPct: parseNum(cols[6]),
+            ordersCount: parseNum(cols[7]),
+            ordersTO: parseNum(cols[8]) || parseNum(cols[1]),
+            checksCount: parseNum(cols[10] ?? cols[9]),
+            checksTO: parseNum(cols[11] ?? 0)
+          });
+        }
+      });
+
+      if (!parsedStaff.length) {
+        showToast('Не удалось распознать строки CSV', 'error');
+        return;
+      }
+
+      state.staff = parsedStaff;
+      state.ordersFactCount = parsedStaff.reduce((a, b) => a + b.ordersCount, 0);
+      state.ordersFactTO = parsedStaff.reduce((a, b) => a + b.ordersTO, 0);
+      state.checksFactCount = parsedStaff.reduce((a, b) => a + b.checksCount, 0);
+      state.checksFactTO = parsedStaff.reduce((a, b) => a + b.checksTO, 0);
+
+      saveState();
+      renderAll();
+      closeEditorModal();
+      showToast(`Импортировано сотрудников: ${parsedStaff.length}`, 'success');
+    }
+
+    /**
+     * Подписка на события шапки и конверсии
+     */
+    function bindEvents() {
+      document.getElementById('store-name-input').addEventListener('input', (e) => {
+        state.storeName = e.target.value;
+        saveState(false);
+      });
+
+      document.getElementById('period-label-input').addEventListener('input', (e) => {
+        state.periodLabel = e.target.value;
+        saveState(false);
+      });
+
+      document.getElementById('conv-plan-input').addEventListener('input', (e) => {
+        state.conversionPlanPct = Number(e.target.value) || 0;
+        saveState();
+        renderHeaderAndConversion();
+      });
+
+      document.getElementById('traffic-fact-input').addEventListener('input', (e) => {
+        state.trafficFact = Number(e.target.value) || 0;
+        saveState();
+        renderHeaderAndConversion();
+      });
+
+      document.getElementById('conv-fact-input').addEventListener('input', (e) => {
+        state.conversionFactPct = Number(e.target.value) || 0;
+        saveState();
+        renderHeaderAndConversion();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeEditorModal();
+      });
+
+      document.getElementById('editor-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'editor-modal') closeEditorModal();
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      bindEvents();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
