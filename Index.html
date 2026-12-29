@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>РЗН-8 ТЦ Премьер — Еженедельный дашборд (52 неделя)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            surface: '#090c12',
+            panel: '#111722',
+            panelAlt: '#171f2e',
+            line: '#242e42'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #090c12;
+      color: #e6edf7;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    .card {
+      background: linear-gradient(180deg, rgba(23, 31, 46, 0.92) 0%, rgba(14, 19, 29, 0.96) 100%);
+      border: 1px solid #242e42;
+      border-radius: 1rem;
+      box-shadow: 0 14px 32px -18px rgba(0, 0, 0, 0.75);
+    }
+    .bar-track {
+      background: rgba(148, 163, 184, 0.14);
+      border-radius: 9999px;
+      height: 8px;
+      overflow: hidden;
+    }
+    .details-body {
+      display: grid;
+      grid-template-rows: 1fr;
+      transition: grid-template-rows 0.22s ease;
+    }
+    .details-body.collapsed {
+      grid-template-rows: 0fr;
+    }
+    .details-inner {
+      overflow: hidden;
+    }
+    @media print {
+      body { background: #ffffff !important; color: #0f172a !important; }
+      .no-print { display: none !important; }
+      .card {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+      }
+      .details-body.collapsed { grid-template-rows: 1fr !important; }
+      .print-break { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+  <!-- Тост-уведомление (без alert()) -->
+  <div id="toast" class="no-print fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl border border-emerald-500/40 bg-slate-900/95 px-4 py-3 text-sm font-medium text-emerald-300 shadow-2xl backdrop-blur">
+    Отчёт с комментариями скопирован в буфер обмена.
+  </div>
+
+  <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+    <!-- 1. Шапка -->
+    <header class="card mb-6 p-5 sm:p-6">
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <div class="mb-2 flex flex-wrap items-center gap-2">
+            <span class="rounded-full border border-indigo-500/30 bg-indigo-500/10 px-3 py-1 text-xs font-semibold text-indigo-300">
+              Сеть «Правила мебели»
+            </span>
+            <span class="rounded-full border border-slate-700 bg-slate-800/80 px-3 py-1 text-xs font-medium text-slate-200">
+              52 неделя (21.12–27.12.2026)
+            </span>
+            <span class="rounded-full border border-rose-500/30 bg-rose-500/10 px-3 py-1 text-xs font-semibold text-rose-300">
+              ТО: 70,9% от плана
+            </span>
+            <span class="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300">
+              ККМ: 128,6% 🟢
+            </span>
+          </div>
+          <h1 class="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            РЗН-8 ТЦ Премьер — Еженедельный дашборд
+          </h1>
+          <p class="mt-1 text-sm text-slate-400">
+            Управляющий: <span class="font-medium text-slate-200">Щаулин Алексей Васильевич</span> · Обновлённые планы: 55 заказов, 14 чеков ККМ (2/день)
+          </p>
+        </div>
+
+        <div class="no-print flex flex-wrap items-center gap-2">
+          <button
+            id="copyAllBtn"
+            type="button"
+            class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500"
+          >
+            Копировать текст отчёта
+          </button>
+          <button
+            id="toggleAllBtn"
+            type="button"
+            class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/90 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-slate-700"
+          >
+            Свернуть всё
+          </button>
+          <button
+            id="printBtn"
+            type="button"
+            class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/90 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-slate-700"
+          >
+            Печать / PDF
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. Верхние KPI-карточки -->
+    <section class="mb-6 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+      <article class="card print-break p-4">
+        <div class="flex items-center justify-between text-xs text-slate-400">
+          <span>Общий ТО</span>
+          <span class="rounded bg-rose-500/15 px-2 py-0.5 font-semibold text-rose-300">70,9% 🔴</span>
+        </div>
+        <div class="mt-1.5 text-2xl font-bold text-white">1 772 589,90 ₽</div>
+        <div class="mt-1 flex flex-wrap justify-between gap-1 text-xs text-slate-400">
+          <span>План: 2 500 000 ₽</span>
+          <span class="text-rose-400">−10,95% (−217 909 ₽)</span>
+        </div>
+        <div class="bar-track mt-2.5"><div class="h-full bg-rose-500" style="width:70.9%"></div></div>
+      </article>
+
+      <article class="card print-break p-4">
+        <div class="flex items-center justify-between text-xs text-slate-400">
+          <span>Заказы</span>
+          <span class="rounded bg-rose-500/15 px-2 py-0.5 font-semibold text-rose-300">78,2% 🔴</span>
+        </div>
+        <div class="mt-1.5 text-2xl font-bold text-white">43 шт.</div>
+        <div class="mt-1 flex flex-wrap justify-between gap-1 text-xs text-slate-400">
+          <span>План: 55 шт. (−12)</span>
+          <span class="text-indigo-300">Ср. 39 715 ₽</span>
+        </div>
+        <div class="bar-track mt-2.5"><div class="h-full bg-rose-500" style="width:78.2%"></div></div>
+      </article>
+
+      <article class="card print-break p-4">
+        <div class="flex items-center justify-between text-xs text-slate-400">
+          <span>Чеки ККМ</span>
+          <span class="rounded bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-300">128,6% 🟢</span>
+        </div>
+        <div class="mt-1.5 text-2xl font-bold text-white">18 шт.</div>
+        <div class="mt-1 flex flex-wrap justify-between gap-1 text-xs text-slate-400">
+          <span>План: 14 шт. (2/день)</span>
+          <span class="text-emerald-300">Ср. 3 603 ₽ · 64 860 ₽</span>
+        </div>
+        <div class="bar-track mt-2.5"><div class="h-full bg-emerald-400" style="width:100%"></div></div>
+      </article>
+
+      <article class="card print-break p-4">
+        <div class="flex items-center justify-between text-xs text-slate-400">
+          <span>Категория А</span>
+          <span class="rounded bg-rose-500/15 px-2 py-0.5 font-semibold text-rose-300">−7,33 п.п. 🔴</span>
+        </div>
+        <div class="mt-1.5 text-2xl font-bold text-white">62,67%</div>
+        <div class="mt-1 flex flex-wrap justify-between gap-1 text-xs text-slate-400">
+          <span>План: 70%</span>
+          <span class="text-emerald-300">+6,52 п.п. к 51 нед.</span>
+        </div>
+        <div class="bar-track mt-2.5"><div class="h-full bg-rose-500" style="width:89.5%"></div></div>
+      </article>
+
+      <article class="card print-break p-4">
+        <div class="flex items-center justify-between text-xs text-slate-400">
+          <span>Доля СБП</span>
+          <span class="rounded bg-rose-500/15 px-2 py-0.5 font-semibold text-rose-300">−16,49 п.п. 🔴</span>
+        </div>
+        <div class="mt-1.5 text-2xl font-bold text-white">33,51%</div>
+        <div class="mt-1 flex flex-wrap justify-between gap-1 text-xs text-slate-400">
+          <span>План: 50%</span>
+          <span class="text-violet-300">382 479,60 ₽</span>
+        </div>
+        <div class="bar-track mt-2.5"><div class="h-full bg-violet-400" style="width:67%"></div></div>
+      </article>
+
+      <article class="card print-break p-4">
+        <div class="flex items-center justify-between text-xs text-slate-400">
+          <span>Гарантия+</span>
+          <span class="rounded bg-rose-500/15 px-2 py-0.5 font-semibold text-rose-300">0% 🔴</span>
+        </div>
+        <div class="mt-1.5 text-2xl font-bold text-white">0 шт.</div>
+        <div class="mt-1 flex flex-wrap justify-between gap-1 text-xs text-slate-400">
+          <span>План: 12 шт. (6×2)</span>
+          <span class="text-rose-400">−12 шт.</span>
+        </div>
+        <div class="bar-track mt-2.5"><div class="h-full bg-rose-500" style="width:0%"></div></div>
+      </article>
+
+      <article class="card print-break p-4">
+        <div class="flex items-center justify-between text-xs text-slate-400">
+          <span>QR-отзывы</span>
+          <span class="rounded bg-rose-500/15 px-2 py-0.5 font-semibold text-rose-300">37,5% 🔴</span>
+        </div>
+        <div class="mt-1.5 text-2xl font-bold text-white">3 шт.</div>
+        <div class="mt-1 flex flex-wrap justify-between gap-1 text-xs text-slate-400">
+          <span>План: 8 шт.</span>
+          <span class="text-rose-400">−5 шт.</span>
+        </div>
+        <div class="bar-track mt-2.5"><div class="h-full bg-rose-500" style="width:37.5%"></div></div>
+      </article>
+
+      <article class="card print-break p-4">
+        <div class="flex items-center justify-between text-xs text-slate-400">
+          <span>Заказ / сборка</span>
+          <span class="rounded bg-rose-500/15 px-2 py-0.5 font-semibold text-rose-300">14,0% 🔴</span>
+        </div>
+        <div class="mt-1.5 text-2xl font-bold text-white">6 / 43</div>
+        <div class="mt-1 flex flex-wrap justify-between gap-1 text-xs text-slate-400">
+          <span>Цель: 1:1 (43)</span>
+          <span class="text-rose-400">−37 сборок</span>
+        </div>
+        <div class="bar-track mt-2.5"><div class="h-full bg-rose-500" style="width:14%"></div></div>
+      </article>
+    </section>
+
+    <!-- 3. Сводная таблица приоритетов и развёрнутые комментарии -->
+    <section class="card print-break mb-6 p-5 sm:p-6">
+      <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="text-xl font-bold text-white">Приоритеты магазина: таблица и комментарии</h2>
+          <p class="text-xs text-slate-400">Все 8 пунктов открыты по умолчанию · доступна фильтрация по статусу и сворачивание</p>
+        </div>
+        <div class="no-print flex flex-wrap gap-1.5">
+          <button data-pfilter="all" class="pfilter-btn cursor-pointer rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white">Все (8)</button>
+          <button data-pfilter="red" class="pfilter-btn cursor-pointer rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white">🔴 Критично</button>
+          <button data-pfilter="green" class="pfilter-btn cursor-pointer rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white">🟢 В норме</button>
+        </div>
+      </div>
+
+      <div class="mb-5 overflow-x-auto rounded-xl border border-line">
+        <table class="w-full min-w-[780px] border-collapse text-left text-sm">
+          <thead class="bg-slate-900/80 text-xs uppercase tracking-wider text-slate-400">
+            <tr>
+              <th class="px-4 py-3">Приоритет</th>
+              <th class="px-3 py-3">План</th>
+              <th class="px-3 py-3">Факт</th>
+              <th class="px-3 py-3">Отклонение</th>
+              <th class="px-3 py-3">Статус</th>
+              <th class="px-4 py-3">Примечание</th>
+            </tr>
+          </thead>
+          <tbody id="prioritiesTableBody" class="divide-y divide-line/70"></tbody>
+        </table>
+      </div>
+
+      <div id="priorityCardsGrid" class="grid grid-cols-1 gap-4 md:grid-cols-2"></div>
+    </section>
+
+    <!-- 4. Визуализации (SVG / Canvas без внешних зависимостей) -->
+    <section class="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <!-- Динамика ТО по дням -->
+      <article class="card print-break p-5 sm:p-6">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-bold text-white">Динамика ТО по дням (21.12–27.12)</h2>
+            <p class="text-xs text-slate-400">Заказы без чеков и продажи по чеку ККМ</p>
+          </div>
+          <div class="flex items-center gap-3 text-xs text-slate-300">
+            <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm bg-indigo-500"></span>Заказы</span>
+            <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm bg-emerald-400"></span>ККМ</span>
+          </div>
+        </div>
+        <canvas id="dailyCanvas" class="h-56 w-full rounded-xl bg-slate-950/50"></canvas>
+      </article>
+
+      <!-- Товарные группы с переключателем ₽ / % -->
+      <article class="card print-break p-5 sm:p-6">
+        <div class="mb-4 flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-bold text-white">Товарные группы</h2>
+            <p class="text-xs text-slate-400">Переключение отображения ₽ / %</p>
+          </div>
+          <div class="no-print inline-flex rounded-xl border border-line bg-slate-900 p-1">
+            <button id="unitRubBtn" type="button" class="cursor-pointer rounded-lg bg-indigo-600 px-3 py-1 text-xs font-semibold text-white">₽</button>
+            <button id="unitPctBtn" type="button" class="cursor-pointer rounded-lg px-3 py-1 text-xs font-semibold text-slate-300 hover:text-white">%</button>
+          </div>
+        </div>
+        <div id="categoriesContainer" class="space-y-3"></div>
+      </article>
+
+      <!-- Структура A / B / C -->
+      <article class="card print-break p-5 sm:p-6">
+        <div class="mb-4 flex items-start justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-bold text-white">Структура A / B / C</h2>
+            <p class="text-xs text-slate-400">Цель Кат. А: 70% · +6,52 п.п. к 51-й неделе</p>
+          </div>
+          <span class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-xs font-semibold text-rose-300">А: 62,67%</span>
+        </div>
+        <div class="grid grid-cols-1 items-center gap-5 sm:grid-cols-5">
+          <div class="sm:col-span-2">
+            <svg id="abcDonut" viewBox="0 0 180 180" class="mx-auto h-44 w-44" role="img" aria-label="Структура A B C"></svg>
+          </div>
+          <div class="space-y-2.5 sm:col-span-3">
+            <div class="rounded-xl border border-line bg-panelAlt/70 p-3">
+              <div class="flex justify-between text-sm"><span class="flex items-center gap-2 font-semibold text-white"><span class="h-2.5 w-2.5 rounded-full bg-rose-500"></span>Категория А</span><span class="font-bold text-rose-300">62,67%</span></div>
+              <div class="mt-0.5 text-xs text-slate-400">1 110 882 ₽ · −7,33 п.п.</div>
+            </div>
+            <div class="rounded-xl border border-line bg-panelAlt/70 p-3">
+              <div class="flex justify-between text-sm"><span class="flex items-center gap-2 font-semibold text-white"><span class="h-2.5 w-2.5 rounded-full bg-amber-400"></span>Категория B</span><span class="font-bold text-amber-300">27,80%</span></div>
+              <div class="mt-0.5 text-xs text-slate-400">492 780 ₽</div>
+            </div>
+            <div class="rounded-xl border border-line bg-panelAlt/70 p-3">
+              <div class="flex justify-between text-sm"><span class="flex items-center gap-2 font-semibold text-white"><span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>Категория C</span><span class="font-bold text-emerald-300">9,35%</span></div>
+              <div class="mt-0.5 text-xs text-slate-400">165 737 ₽</div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Способы оплат -->
+      <article class="card print-break p-5 sm:p-6">
+        <div class="mb-4 flex items-start justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-bold text-white">Способы оплат</h2>
+            <p class="text-xs text-slate-400">Поступления: 1 141 297,60 ₽ · Цель СБП: 50%</p>
+          </div>
+          <span class="rounded-lg border border-violet-500/30 bg-violet-500/10 px-2.5 py-1 text-xs font-semibold text-violet-300">СБП: 33,51%</span>
+        </div>
+        <div class="grid grid-cols-1 items-center gap-5 sm:grid-cols-5">
+          <div class="sm:col-span-2">
+            <svg id="paymentsDonut" viewBox="0 0 180 180" class="mx-auto h-44 w-44" role="img" aria-label="Способы оплат"></svg>
+          </div>
+          <div class="space-y-2.5 sm:col-span-3">
+            <div class="rounded-xl border border-line bg-panelAlt/70 p-3">
+              <div class="flex justify-between text-sm"><span class="flex items-center gap-2 font-semibold text-white"><span class="h-2.5 w-2.5 rounded-full bg-blue-500"></span>Эквайринг</span><span class="font-bold text-blue-300">45,91%</span></div>
+              <div class="mt-0.5 text-xs text-slate-400">523 966,00 ₽</div>
+            </div>
+            <div class="rounded-xl border border-line bg-panelAlt/70 p-3">
+              <div class="flex justify-between text-sm"><span class="flex items-center gap-2 font-semibold text-white"><span class="h-2.5 w-2.5 rounded-full bg-violet-400"></span>СБП</span><span class="font-bold text-violet-300">33,51%</span></div>
+              <div class="mt-0.5 text-xs text-slate-400">382 479,60 ₽ · −16,49 п.п.</div>
+            </div>
+            <div class="rounded-xl border border-line bg-panelAlt/70 p-3">
+              <div class="flex justify-between text-sm"><span class="flex items-center gap-2 font-semibold text-white"><span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>Наличные</span><span class="font-bold text-emerald-300">16,72%</span></div>
+              <div class="mt-0.5 text-xs text-slate-400">190 872,00 ₽</div>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- 5. Сводка по продавцам и развёрнутые карточки (без Щаулина А.В.) -->
+    <section class="card print-break mb-6 p-5 sm:p-6">
+      <div class="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <h2 class="text-xl font-bold text-white">Сводка и разбор по продавцам</h2>
+          <p class="text-xs text-slate-400">Поиск, сортировка и развёрнутые карточки с актуальными выводами по команде</p>
+        </div>
+        <div class="no-print flex flex-wrap items-center gap-2">
+          <input
+            id="sellerSearchInput"
+            type="text"
+            placeholder="Поиск по ФИО..."
+            class="w-48 rounded-xl border border-line bg-slate-900/90 px-3 py-2 text-sm text-white placeholder-slate-500 outline-none focus:border-indigo-500"
+          />
+          <select id="sellerSortSelect" class="rounded-xl border border-line bg-slate-900/90 px-3 py-2 text-sm text-slate-200 outline-none focus:border-indigo-500">
+            <option value="revenue">ТО ↓</option>
+            <option value="share">Доля ↓</option>
+            <option value="orders">Заказы ↓</option>
+            <option value="kkm">Чеки ККМ ↓</option>
+            <option value="catA">Кат. А ↓</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="mb-5 overflow-x-auto rounded-xl border border-line">
+        <table class="w-full min-w-[780px] border-collapse text-left text-sm">
+          <thead class="bg-slate-900/80 text-xs uppercase tracking-wider text-slate-400">
+            <tr>
+              <th class="px-4 py-3">Продавец</th>
+              <th class="px-3 py-3">ТО, ₽</th>
+              <th class="px-3 py-3">Доля</th>
+              <th class="px-3 py-3">Заказы / ср.</th>
+              <th class="px-3 py-3">Чеки / ср.</th>
+              <th class="px-3 py-3">Кат. А</th>
+            </tr>
+          </thead>
+          <tbody id="sellersTableBody" class="divide-y divide-line/70"></tbody>
+        </table>
+      </div>
+
+      <div id="sellersCardsGrid" class="grid grid-cols-1 gap-4 lg:grid-cols-2"></div>
+    </section>
+
+    <!-- 6. Подпись управляющего в футере -->
+    <footer class="card print-break p-5 text-sm text-slate-300">
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div class="font-semibold text-white">С уважением, управляющий магазином РЗН-8 ТЦ Премьер — Щаулин Алексей</div>
+          <div class="text-xs text-slate-400">Сеть «Правила мебели» · 52 неделя (21.12–27.12.2026)</div>
+        </div>
+        <div class="text-xs text-slate-400">
+          mob.: 8-900-909-05-45 · e-mail: aschaulin@pm.ru · telegram: @amokk_q
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const priorities = [
+      {
+        id: 'to',
+        title: '1. Оборот (ТО)',
+        plan: '2 500 000 ₽',
+        fact: '1 772 589,90 ₽',
+        delta: '−727 410,10 ₽ / 70,9%',
+        status: 'red',
+        badge: '🔴',
+        note: '−10,95% (−217 909 ₽) к 51-й неделе',
+        comment: 'План не выполнен: оборот просел на 217 909 ₽ относительно 51-й недели. Основной объём держат заказы без чеков (1 707 729,90 ₽, 43 шт., ср. заказ 39 715 ₽), чеки ККМ добавили 64 860,00 ₽ (18 шт., ср. чек 3 603 ₽).',
+        action: 'Усилить дожим открытых расчётов и ежедневные планёрки по целям смены.'
+      },
+      {
+        id: 'orders',
+        title: '1. Заказы',
+        plan: '55 шт.',
+        fact: '43 шт.',
+        delta: '−12 шт. / 78,2%',
+        status: 'red',
+        badge: '🔴',
+        note: 'Ср. заказ 39 715 ₽, 1 707 729,90 ₽',
+        comment: 'При хорошем среднем заказе (39 715 ₽) количество заказов ниже плана на 12 сделок. На фоне больничного Пузиковой и смещённого фокуса Свиридовой часть трафика требует более плотного дожима.',
+        action: 'Поднять конверсию входящего трафика и разбирать незакрытые КП в конце дня.'
+      },
+      {
+        id: 'kkm',
+        title: '1. Чеки ККМ',
+        plan: '14 шт. (2/день)',
+        fact: '18 шт.',
+        delta: '+4 шт. / 128,6%',
+        status: 'green',
+        badge: '🟢',
+        note: 'Ср. чек ККМ 3 603 ₽, 64 860,00 ₽',
+        comment: 'План по чекам ККМ перевыполнен на 4 чека (128,6%) при среднем чеке 3 603 ₽. Команда стабильно закрывает мелкие покупки и допродажи через кассу.',
+        action: 'Сохранить текущий стандарт оформления кассовых продаж и использовать его для дотяга СБП.'
+      },
+      {
+        id: 'catA',
+        title: '2. Доля категории А',
+        plan: '70%',
+        fact: '62,67%',
+        delta: '−7,33 п.п.',
+        status: 'red',
+        badge: '🔴',
+        note: '1 110 882 ₽, +6,52 п.п. к 51-й неделе',
+        comment: 'Есть позитивная динамика (+6,52 п.п. к прошлой неделе), но до цели 70% не хватает 7,33 п.п. Эталон задают Абаровская (85,63%) и Тярт (79,38%).',
+        action: 'Обязательная презентация категории А в каждом диалоге для групп с долей ниже 50%.'
+      },
+      {
+        id: 'sbp',
+        title: '3. Доля СБП',
+        plan: '50%',
+        fact: '33,51%',
+        delta: '−16,49 п.п.',
+        status: 'red',
+        badge: '🔴',
+        note: '382 479,60 ₽ из 1 141 297,60 ₽',
+        comment: 'Поступления распределились так: эквайринг 45,91% (523 966 ₽), СБП 33,51% (382 479,60 ₽), наличные 16,72% (190 872 ₽). Отставание от цели — 16,49 п.п.',
+        action: 'Предлагать оплату по QR/СБП по умолчанию на этапе выставления счёта и предоплаты.'
+      },
+      {
+        id: 'warranty',
+        title: '4. Гарантия+',
+        plan: '12 шт. (6×2)',
+        fact: '0 шт.',
+        delta: '−12 шт. / 0%',
+        status: 'red',
+        badge: '🔴',
+        note: 'Продаж гарантий за неделю нет',
+        comment: 'Показатель на нуле: ни один сотрудник не оформил Гарантию+ за 52-ю неделю.',
+        action: 'Ввести обязательное озвучивание гарантии в каждом заказе и отработать 3 типовых отказа.'
+      },
+      {
+        id: 'reviews',
+        title: '5. Отзывы QR',
+        plan: '8 шт.',
+        fact: '3 шт.',
+        delta: '−5 шт. / 37,5%',
+        status: 'red',
+        badge: '🔴',
+        note: 'Недобор 5 отзывов',
+        comment: 'Не хватило системного дожима клиентов после покупки и доставки — сбор отзывов шёл эпизодически.',
+        action: 'Привязать отправку QR-кода к закрытию сделки и контрольному звонку.'
+      },
+      {
+        id: 'assembly',
+        title: '6. Заказ / сборка',
+        plan: '1:1 (43 сборки)',
+        fact: '6 сборок',
+        delta: '−37 / 14,0%',
+        status: 'red',
+        badge: '🔴',
+        note: 'Сборка оформлена в 14,0% заказов',
+        comment: 'Услуга оформлена лишь в 6 из 43 заказов (14,0%), значительный резерв по допродаже сборки не реализован.',
+        action: 'Включать сборку в итоговый расчёт по умолчанию, а не спрашивать «нужна ли?» в конце.'
+      }
+    ];
+
+    const categories = [
+      { name: 'Корпусная мебель', rub: 564003.00, pct: 31.82, color: 'bg-indigo-500' },
+      { name: 'Мягкость', rub: 504916.30, pct: 28.48, color: 'bg-sky-500' },
+      { name: 'Матрасы', rub: 275959.30, pct: 15.57, color: 'bg-emerald-500' },
+      { name: 'Кухни', rub: 207752.00, pct: 11.72, color: 'bg-amber-400' },
+      { name: 'ОПМ', rub: 114106.00, pct: 6.44, color: 'bg-violet-500' }
+    ];
+
+    const dailySeries = [
+      { day: '21.12', ordersK: 112, kkmK: 8 },
+      { day: '22.12', ordersK: 336, kkmK: 28 },
+      { day: '23.12', ordersK: 292, kkmK: 11 },
+      { day: '24.12', ordersK: 134, kkmK: 4 },
+      { day: '25.12', ordersK: 248, kkmK: 6 },
+      { day: '26.12', ordersK: 322, kkmK: 7 },
+      { day: '27.12', ordersK: 256, kkmK: 5 }
+    ];
+
+    // Актуальный список продавцов (без Щаулина А.В.)
+    const sellers = [
+      {
+        name: 'Абаровская Олеся Эдуардовна',
+        revenue: 518539.60,
+        share: 29.25,
+        orders: 10,
+        orderAvg: 50548,
+        kkm: 3,
+        kkmAvg: 4353,
+        catA: 85.63,
+        badge: '🟢 Лидер Кат. А',
+        comment: 'Нацелена в этом месяце на категорию А — это видно по последней неделе, самый высокий показатель в команде (85,63%) и лидерство по ТО.',
+        risk: 'Сохранять прозрачность распределения трафика на фоне неформальной коалиции и подключить к дотягу СБП/Гарантии+.'
+      },
+      {
+        name: 'Бубырь Татьяна Игоревна',
+        revenue: 377982.00,
+        share: 21.32,
+        orders: 11,
+        orderAvg: 33713,
+        kkm: 3,
+        kkmAvg: 2380,
+        catA: 48.64,
+        badge: '🟡 Лидер по заказам',
+        comment: 'Очень неплохо отрабатывает трафик (11 заказов — максимум в магазине); есть ещё небольшие запинки в оформлении заказов, но со временем всё будет быстрее и лучше.',
+        risk: 'Подтянуть долю категории А (48,64%) через чек-лист апсейла и обязательное предложение сборки/гарантии.'
+      },
+      {
+        name: 'Свиридова Алина Дмитриевна',
+        revenue: 268496.25,
+        share: 15.15,
+        orders: 7,
+        orderAvg: 34753,
+        kkm: 4,
+        kkmAvg: 6306,
+        catA: 45.18,
+        badge: '🟣 Фокус на здоровье',
+        comment: 'Думает о другом, не о работе, а о здоровье, и в связи с этим оборот только настраивает. При этом сохраняет сильный средний чек ККМ (6 306 ₽).',
+        risk: 'Контролировать ведение текущих клиентов и корректность фиксации сделок в паре с Тярт.'
+      },
+      {
+        name: 'Пузикова Елена Викторовна',
+        revenue: 233659.00,
+        share: 13.18,
+        orders: 5,
+        orderAvg: 46200,
+        kkm: 2,
+        kkmAvg: 1330,
+        catA: 49.05,
+        badge: '🟣 Больничный',
+        comment: 'На больничном. До ухода успела показать достойный средний заказ (46 200 ₽).',
+        risk: 'Не потерять открытые расчёты и наработки — распределить контроль между сменами.'
+      },
+      {
+        name: 'Тимонина Ольга Борисовна',
+        revenue: 197559.00,
+        share: 11.15,
+        orders: 7,
+        orderAvg: 27510,
+        kkm: 2,
+        kkmAvg: 2495,
+        catA: 38.40,
+        badge: '🟡 Включается в роль',
+        comment: 'Включается потихоньку в роль: начинает продавать, делать наработки и вникать в административную жизнь.',
+        risk: 'Самая низкая доля категории А (38,40%) — дать готовые связки презентации и разбирать 2–3 диалога в неделю.'
+      },
+      {
+        name: 'Тярт Олеся Александровна',
+        revenue: 172364.05,
+        share: 9.72,
+        orders: 3,
+        orderAvg: 54856,
+        kkm: 3,
+        kkmAvg: 2598,
+        catA: 79.38,
+        badge: '🔴 Коалиция / уступки',
+        comment: 'Как всегда нацелена на результат, но периодически уступает продажи Алине — образовали коалицию против Абаровской. По качеству держит высокий средний заказ (54 856 ₽) и Кат. А (79,38%).',
+        risk: 'Уступки сделок размывают личную статистику — зафиксировать правила учёта продаж.'
+      }
+    ];
+
+    const fmtRub = (v) =>
+      new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v) + ' ₽';
+    const fmtInt = (v) => new Intl.NumberFormat('ru-RU').format(v);
+
+    let priorityFilter = 'all';
+    let categoryUnit = 'rub';
+    let allCollapsed = false;
+
+    function renderPriorities() {
+      const filtered = priorities.filter((p) => (priorityFilter === 'all' ? true : p.status === priorityFilter));
+
+      document.getElementById('prioritiesTableBody').innerHTML = filtered
+        .map(
+          (p) => `
+          <tr class="hover:bg-white/[0.02]">
+            <td class="px-4 py-3 font-semibold text-white">${p.title}</td>
+            <td class="px-3 py-3 text-slate-300">${p.plan}</td>
+            <td class="px-3 py-3 font-semibold text-white">${p.fact}</td>
+            <td class="px-3 py-3 text-slate-300">${p.delta}</td>
+            <td class="px-3 py-3 text-sm">${p.badge}</td>
+            <td class="px-4 py-3 text-xs text-slate-400">${p.note}</td>
+          </tr>
+        `
+        )
+        .join('');
+
+      document.getElementById('priorityCardsGrid').innerHTML = filtered
+        .map(
+          (p) => `
+          <article class="rounded-xl border border-line bg-panelAlt/65 p-4">
+            <div class="mb-2 flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-white">${p.title} · ${p.badge}</h3>
+                <p class="text-xs text-slate-400">План: ${p.plan} · Факт: ${p.fact} · ${p.delta}</p>
+              </div>
+            </div>
+            <div class="details-body ${allCollapsed ? 'collapsed' : ''}" data-collapsible>
+              <div class="details-inner space-y-2 text-xs leading-relaxed text-slate-300">
+                <p>${p.comment}</p>
+                <div class="rounded-lg border border-indigo-500/25 bg-indigo-500/10 px-3 py-2 text-indigo-200">
+                  <span class="font-semibold">Действие:</span> ${p.action}
+                </div>
+              </div>
+            </div>
+          </article>
+        `
+        )
+        .join('');
+    }
+
+    function renderCategories() {
+      const maxRub = Math.max(...categories.map((c) => c.rub));
+      const maxPct = Math.max(...categories.map((c) => c.pct));
+      document.getElementById('categoriesContainer').innerHTML = categories
+        .map((c) => {
+          const width = categoryUnit === 'rub' ? (c.rub / maxRub) * 100 : (c.pct / maxPct) * 100;
+          const mainVal = categoryUnit === 'rub' ? fmtRub(c.rub) : `${c.pct.toFixed(2)}%`;
+          const subVal = categoryUnit === 'rub' ? `${c.pct.toFixed(2)}%` : fmtRub(c.rub);
+          return `
+            <div class="rounded-xl border border-line/80 bg-panelAlt/60 p-3">
+              <div class="mb-1.5 flex items-center justify-between text-xs sm:text-sm">
+                <span class="font-semibold text-white">${c.name}</span>
+                <span class="text-slate-300"><span class="mr-2 text-slate-400">${subVal}</span><strong class="text-indigo-300">${mainVal}</strong></span>
+              </div>
+              <div class="bar-track"><div class="h-full ${c.color}" style="width:${width.toFixed(1)}%"></div></div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function renderSellers() {
+      const q = document.getElementById('sellerSearchInput').value.trim().toLowerCase();
+      const sortKey = document.getElementById('sellerSortSelect').value;
+      const list = sellers
+        .filter((s) => s.name.toLowerCase().includes(q))
+        .sort((a, b) => b[sortKey] - a[sortKey]);
+
+      const tbody = document.getElementById('sellersTableBody');
+      const cards = document.getElementById('sellersCardsGrid');
+
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">Совпадений не найдено</td></tr>`;
+        cards.innerHTML = '';
+        return;
+      }
+
+      tbody.innerHTML = list
+        .map(
+          (s) => `
+          <tr class="hover:bg-white/[0.02]">
+            <td class="px-4 py-3 font-semibold text-white">${s.name}</td>
+            <td class="px-3 py-3 text-indigo-200">${fmtRub(s.revenue)}</td>
+            <td class="px-3 py-3 text-slate-300">${s.share.toFixed(2)}%</td>
+            <td class="px-3 py-3 text-slate-300">${s.orders} / ${fmtInt(s.orderAvg)} ₽</td>
+            <td class="px-3 py-3 text-slate-300">${s.kkm} / ${fmtInt(s.kkmAvg)} ₽</td>
+            <td class="px-3 py-3 font-semibold text-white">${s.catA.toFixed(2)}%</td>
+          </tr>
+        `
+        )
+        .join('');
+
+      cards.innerHTML = list
+        .map(
+          (s) => `
+          <article class="rounded-xl border border-line bg-panelAlt/65 p-4">
+            <div class="mb-2.5 flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h3 class="text-base font-bold text-white">${s.name}</h3>
+                <p class="text-xs text-slate-400">ТО: ${fmtRub(s.revenue)} (${s.share.toFixed(2)}%) · Заказы: ${s.orders} (ср. ${fmtInt(s.orderAvg)} ₽) · ККМ: ${s.kkm} (ср. ${fmtInt(s.kkmAvg)} ₽) · Кат. А: ${s.catA.toFixed(2)}%</p>
+              </div>
+              <span class="rounded-md border border-line bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200">${s.badge}</span>
+            </div>
+            <div class="details-body ${allCollapsed ? 'collapsed' : ''}" data-collapsible>
+              <div class="details-inner space-y-2 text-xs leading-relaxed text-slate-300">
+                <p>${s.comment}</p>
+                <div class="rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-amber-200">
+                  <span class="font-semibold">Риск / фокус:</span> ${s.risk}
+                </div>
+              </div>
+            </div>
+          </article>
+        `
+        )
+        .join('');
+    }
+
+    function drawDonut(svgId, segments, centerLabel, centerValue) {
+      const svg = document.getElementById(svgId);
+      const r = 56;
+      const c = 2 * Math.PI * r;
+      const total = segments.reduce((acc, s) => acc + s.value, 0);
+      let offset = 0;
+
+      const circles = segments
+        .map((s) => {
+          const len = (s.value / total) * c;
+          const el = `<circle cx="90" cy="90" r="${r}" fill="none" stroke="${s.color}" stroke-width="22" stroke-dasharray="${len.toFixed(2)} ${c.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 90 90)" />`;
+          offset += len;
+          return el;
+        })
+        .join('');
+
+      svg.innerHTML = `
+        <circle cx="90" cy="90" r="${r}" fill="none" stroke="rgba(148,163,184,0.14)" stroke-width="22" />
+        ${circles}
+        <text x="90" y="86" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="600">${centerLabel}</text>
+        <text x="90" y="105" text-anchor="middle" fill="#ffffff" font-size="15" font-weight="700">${centerValue}</text>
+      `;
+    }
+
+    function drawDailyChart() {
+      const canvas = document.getElementById('dailyCanvas');
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width;
+      const h = rect.height;
+      const pad = { top: 20, right: 16, bottom: 32, left: 44 };
+      const plotW = w - pad.left - pad.right;
+      const plotH = h - pad.top - pad.bottom;
+      const maxVal = 400;
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(148,163,184,0.16)';
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '11px Inter, sans-serif';
+
+      [0, 100, 200, 300, 400].forEach((tick) => {
+        const y = pad.top + plotH - (tick / maxVal) * plotH;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(w - pad.right, y);
+        ctx.stroke();
+        ctx.fillText(tick + 'k', 6, y + 4);
+      });
+
+      const slotW = plotW / dailySeries.length;
+      const barW = Math.min(34, slotW * 0.55);
+
+      dailySeries.forEach((d, i) => {
+        const x = pad.left + i * slotW + (slotW - barW) / 2;
+        const ordH = (d.ordersK / maxVal) * plotH;
+        const kkmH = (d.kkmK / maxVal) * plotH;
+        const baseY = pad.top + plotH;
+
+        ctx.fillStyle = '#6366f1';
+        ctx.beginPath();
+        ctx.roundRect(x, baseY - ordH, barW, ordH, [6, 6, 0, 0]);
+        ctx.fill();
+
+        ctx.fillStyle = '#34d399';
+        ctx.beginPath();
+        ctx.roundRect(x, baseY - ordH - kkmH, barW, kkmH, [4, 4, 0, 0]);
+        ctx.fill();
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.textAlign = 'center';
+        ctx.fillText(d.day, x + barW / 2, h - 10);
+        ctx.textAlign = 'left';
+      });
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastT);
+      window.__toastT = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function buildReportText() {
+      return [
+        'Еженедельный отчет 52 неделя (21.12-27.12.2026)_РЗН-8 ТЦ Премьер',
+        '',
+        'ПРИОРИТЕТЫ:',
+        ...priorities.map((p) => `${p.title}: план ${p.plan}, факт ${p.fact} (${p.delta}) ${p.badge} — ${p.comment} Действие: ${p.action}`),
+        '',
+        'ПРОДАВЦЫ:',
+        ...sellers.map((s) => `${s.name}: ${fmtRub(s.revenue)} (${s.share.toFixed(2)}%), Кат. А ${s.catA.toFixed(2)}% — ${s.comment} Риск/фокус: ${s.risk}`),
+        '',
+        'С уважением, управляющий магазином РЗН-8 ТЦ Премьер — Щаулин Алексей'
+      ].join('\n');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderPriorities();
+      renderCategories();
+      renderSellers();
+
+      drawDonut(
+        'abcDonut',
+        [
+          { value: 62.67, color: '#f43f5e' },
+          { value: 27.80, color: '#fbbf24' },
+          { value: 9.35, color: '#34d399' }
+        ],
+        'Кат. А',
+        '62,67%'
+      );
+      drawDonut(
+        'paymentsDonut',
+        [
+          { value: 33.51, color: '#a78bfa' },
+          { value: 45.91, color: '#3b82f6' },
+          { value: 16.72, color: '#34d399' }
+        ],
+        'СБП',
+        '33,51%'
+      );
+      drawDailyChart();
+
+      document.querySelectorAll('.pfilter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          priorityFilter = btn.dataset.pfilter;
+          document.querySelectorAll('.pfilter-btn').forEach((b) => {
+            b.className = 'pfilter-btn cursor-pointer rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white';
+          });
+          btn.className = 'pfilter-btn cursor-pointer rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white';
+          renderPriorities();
+        });
+      });
+
+      const rubBtn = document.getElementById('unitRubBtn');
+      const pctBtn = document.getElementById('unitPctBtn');
+      rubBtn.addEventListener('click', () => {
+        categoryUnit = 'rub';
+        rubBtn.className = 'cursor-pointer rounded-lg bg-indigo-600 px-3 py-1 text-xs font-semibold text-white';
+        pctBtn.className = 'cursor-pointer rounded-lg px-3 py-1 text-xs font-semibold text-slate-300 hover:text-white';
+        renderCategories();
+      });
+      pctBtn.addEventListener('click', () => {
+        categoryUnit = 'pct';
+        pctBtn.className = 'cursor-pointer rounded-lg bg-indigo-600 px-3 py-1 text-xs font-semibold text-white';
+        rubBtn.className = 'cursor-pointer rounded-lg px-3 py-1 text-xs font-semibold text-slate-300 hover:text-white';
+        renderCategories();
+      });
+
+      document.getElementById('sellerSearchInput').addEventListener('input', renderSellers);
+      document.getElementById('sellerSortSelect').addEventListener('change', renderSellers);
+
+      const toggleAllBtn = document.getElementById('toggleAllBtn');
+      toggleAllBtn.addEventListener('click', () => {
+        allCollapsed = !allCollapsed;
+        toggleAllBtn.textContent = allCollapsed ? 'Развернуть всё' : 'Свернуть всё';
+        document.querySelectorAll('[data-collapsible]').forEach((el) => el.classList.toggle('collapsed', allCollapsed));
+      });
+
+      document.getElementById('copyAllBtn').addEventListener('click', () => {
+        const ta = document.createElement('textarea');
+        ta.value = buildReportText();
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Текст отчёта скопирован в буфер обмена.');
+        } catch (e) {
+          showToast('Не удалось скопировать текст.');
+        }
+        document.body.removeChild(ta);
+      });
+
+      document.getElementById('printBtn').addEventListener('click', () => window.print());
+      window.addEventListener('resize', drawDailyChart);
+    });
+  </script>
+</body>
+</html>
